@@ -662,7 +662,8 @@ def test_catalog_geography_uses_polygon_coverage_and_priority(
         path.parent.mkdir(exist_ok=True)
         path.write_text(yaml.safe_dump(obj))
         paths[obj["id"]] = path
-        expected_regions.append((obj["id"], "m-001", prefix))
+        name = {"MTW": "first", "KSW": "second"}.get(prefix)
+        expected_regions.append((obj["id"], "m-001", prefix, name))
         if code:
             severity = "error" if code == "MEASUREMENT_OUTSIDE_PL_SK" else "warning"
             expected_issues.append((code, severity, path))
@@ -677,7 +678,7 @@ def test_catalog_geography_uses_polygon_coverage_and_priority(
     for issue in geography:
         assert f"{issue.path.stem}/m-001:" in issue.description
         if issue.code == "OBJECT_PREFIX_MISMATCH":
-            prefix = next(p for oid, _, p in expected_regions if paths[oid] == issue.path)
+            prefix = next(p for oid, _, p, _ in expected_regions if paths[oid] == issue.path)
             assert issue.description.endswith(f"OBJECT_PREFIX_MISMATCH {prefix}")
 
 

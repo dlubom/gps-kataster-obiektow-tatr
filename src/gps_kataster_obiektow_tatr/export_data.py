@@ -136,6 +136,7 @@ FULL_FIELDS = MappingProxyType(
         "system_morphometry_source_ref": str,
     }
 )
+_COUNTRY_SECTORS = {"PL": "Polska poza sektorami", "SK": "Słowacja poza sektorami"}
 NUMERIC_FIELDS = frozenset(key for key, kind in FULL_FIELDS.items() if kind is float)
 ExportRecord = Mapping[str, str | float | int | tuple[str, ...] | None]
 
@@ -184,7 +185,7 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
             *(f"system_{key}" for key in CAVE_MORPHOMETRY),
         )
     )
-    regions = {(oid, mid): prefix for oid, mid, prefix in dataset.measurement_regions}
+    regions = {(oid, mid): (code, name) for oid, mid, code, name in dataset.measurement_regions}
     relations = {}
     for relation in dataset.relations:
         for oid in {relation.data["from_object_id"], relation.data["to_object_id"]}:
@@ -246,6 +247,7 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
         }
         for measurement in sorted(obj["measurements"], key=lambda m: m["id"]):
             # No Best measurement values enter a history row, including omitted/null fields.
+            code, name = regions.get((oid, measurement["id"]), (None, None))
             row = MappingProxyType(
                 {
                     **metadata,
@@ -264,6 +266,8 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
                         if k not in ("id", "notes", "created_at", "created_by")
                     },
                     "measurement_id": measurement["id"],
+                    "sector_code": code,
+                    "sector_name": _COUNTRY_SECTORS.get(code, name),
                     "selected": "Tak" if measurement["id"] == best_id else "Nie",
                     "measurement_notes": measurement.get("notes"),
                     "measurement_created_at": measurement["created_at"],
@@ -288,9 +292,7 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
         objects=tuple(objects),
         relation_count=len(dataset.relations),
         generated_at=generated_at or utc_timestamp(),
-        gpx_regions=MappingProxyType(
-            {row.object_id: regions.get((row.object_id, row.measurement_id)) for row in best}
-        ),
+        gpx_regions=MappingProxyType({row["object_id"]: row["sector_code"] for row in selected}),
     )
 
 

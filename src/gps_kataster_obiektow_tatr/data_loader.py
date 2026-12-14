@@ -56,7 +56,7 @@ class LoadedDataset:
 
     publications: tuple[LoadedYamlRecord, ...] = ()
     # SQL read-model metadata, separate from authored records and their YAML.
-    measurement_regions: tuple[tuple[str, str, str | None], ...] = ()
+    measurement_regions: tuple[tuple[str, str, str | None, str | None], ...] = ()
 
     def records(self) -> tuple[LoadedYamlRecord, ...]:
         """Return all loaded records in stable validation order."""

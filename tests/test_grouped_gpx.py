@@ -1,4 +1,5 @@
 import re
+import sqlite3
 import subprocess
 import sys
 from contextlib import contextmanager
@@ -316,7 +317,9 @@ def test_both_exports_use_sql_manual_regions_without_python_geography_or_extra_c
     result = build(
         data_dir=data, output_dir=tmp_path / "exports", generated_at=GENERATED_AT, **baseline
     )
-    result = result.export_result if full_release else result
+    if full_release:
+        _check_geopackage_sectors(result.geopackage_path)
+        result = result.export_result
     assert len(opened) == 1
     full = _waypoints(result.gpx_path)
     expected = (
@@ -340,7 +343,27 @@ def test_both_exports_use_sql_manual_regions_without_python_geography_or_extra_c
         row["measurement_id"] == "m-001" and row["computed_best_measurement_id"] == "m-002"
         for row in rows
     )
-    assert not any("region" in key for key in rows[0])
+    assert not any("region" in key or "sector" in key for key in rows[0])
+
+
+def _check_geopackage_sectors(path):
+    names = {
+        "MTW": "first",
+        "KSW": "second",
+        "PL": "Polska poza sektorami",
+        "SK": "Słowacja poza sektorami",
+    }
+    best = [
+        (f"KSW-{i:04d}", "m-001", code, names[code])
+        for i, (_, _, code, _) in enumerate(SPATIAL_CASES[:-1], 1)
+    ]
+    history = best + [(oid, "m-002", "KSW", "second") for oid, *_ in best]
+    with sqlite3.connect(path) as db:
+        for layer, expected in (("best", best), ("measurements", history)):
+            assert db.execute(
+                f"SELECT object_id, measurement_id, sector_code, sector_name FROM {layer} "
+                "ORDER BY object_id, measurement_id"
+            ).fetchall() == sorted(expected)
 
 
 @pytest.mark.parametrize("full_release", [False, True], ids=["standalone", "release"])
@@ -364,14 +387,16 @@ def test_unmapped_sql_region_blocks_publication_without_id_fallback(
 
     def unmapped(catalog):
         dataset = original(catalog)
-        regions = {(oid, mid): prefix for oid, mid, prefix in dataset.measurement_regions}
+        regions = {
+            (oid, mid): (prefix, name) for oid, mid, prefix, name in dataset.measurement_regions
+        }
         key = ("KSW-0001", "m-001")
         if region == "missing":
             del regions[key]
         else:
-            regions[key] = region
+            regions[key] = (region, None)
         return replace(
-            dataset, measurement_regions=tuple((*key, value) for key, value in regions.items())
+            dataset, measurement_regions=tuple((*key, *value) for key, value in regions.items())
         )
 
     monkeypatch.setattr(postgres.Catalog, "dataset", unmapped)

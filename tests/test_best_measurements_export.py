@@ -290,6 +290,7 @@ def test_exports_geojson_csv_gpx_and_shapefile_zip(tmp_path: Path) -> None:
         archive.extractall(tmp_path / "shp")
 
     with shapefile.Reader(str(tmp_path / "shp" / "best-measurements")) as reader:
+        assert not any(field[0].lower().startswith("sector") for field in reader.fields)
         shape = reader.shape(0)
         record = reader.record(0)
 
