@@ -185,5 +185,5 @@ def test_release_prepares_once_and_shares_rows_with_all_serializers(tmp_path, mo
         generated_at="2026-11-05T12:00:00Z",
         **baseline,
     )
-    assert len(result.artifact_paths) == 13
+    assert len(result.artifact_paths) == 14
     assert result.export_result.metadata["generated_at"] == "2026-11-05T12:00:00Z"

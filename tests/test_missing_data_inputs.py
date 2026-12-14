@@ -84,7 +84,7 @@ def test_invalid_input_preserves_outputs(
         assert release.export_result.feature_count == 1
         assert release.export_result.metadata["counts"]["measurements"] == 2
     before = _snapshot(output_root)
-    assert len(before) == (13 if existing else 0)
+    assert len(before) == (14 if existing else 0)
     if interface == "api":
         if operation == "validate":
             assert any(issue.severity == "error" for issue in validate_data_dir(data_dir))
@@ -124,7 +124,7 @@ def test_explicit_empty_dataset_is_valid(tmp_path, make_canonical_data_dir, inte
     if interface == "api":
         result = build_release_artifacts(**baseline, data_dir=data_dir, output_dir=output_dir)
         assert result.export_result.feature_count == 0
-        assert len(result.artifact_paths) == 13
+        assert len(result.artifact_paths) == 14
     else:
         for operation in ("validate", "dump", "export", "release"):
             command = _command(operation, data_dir, dump_path, output_dir)
@@ -137,7 +137,7 @@ def test_explicit_empty_dataset_is_valid(tmp_path, make_canonical_data_dir, inte
             )
             assert result.returncode == 0, result.stdout + result.stderr
     assert not dump_path.is_file() if interface == "api" else dump_path.is_file()
-    assert len(tuple(output_dir.iterdir())) == 13
+    assert len(tuple(output_dir.iterdir())) == 14
 
 
 def _snapshot(root):

@@ -7,7 +7,7 @@ uruchamia `PR export preview`. Po udanym buildzie komentarz bota
 **Paczka testowa eksportów** zawiera link **Pobierz ZIP eksportów**.
 Pobierz po zalogowaniu do GitHub i rozpakuj paczkę, aby obejrzeć np.
 Excel Best/Full, GPX w GPS lub GeoJSON/Shapefile w QGIS.
-ZIP obejmuje wszystkie trzynaście plików wydania wymienionych poniżej,
+ZIP obejmuje wszystkie czternaście plików wydania wymienionych poniżej,
 `preview.json` i `SHA256SUMS` (`sha256sum -c SHA256SUMS` po rozpakowaniu).
 Shapefile zachowuje wewnętrzny ZIP; dump i GeoPackage są osobnymi plikami.
 
@@ -62,13 +62,13 @@ Pliki w `build/` są artefaktami
 pochodnymi i nie sa commitowane.
 
 Builder, CLI, preview i workflow wydania korzystają z jednej kolejności
-`ReleaseArtifactsResult.artifact_paths`: 8 plików Best i 5 pozostałych plików
+`ReleaseArtifactsResult.artifact_paths`: 8 plików Best i 6 pozostałych plików
 wydania. Przed atomową podmianą builder sprawdza dokładny komplet, bez
 braków, dodatkowych plików, powtórzeń, dowiązań ani ścieżek poza katalogiem
 wynikowym. Błąd serializera lub odczytu zachowuje poprzedni komplet.
 
 Do paczkowania służy opcjonalne `--artifact-list`. Po udanym buildzie stdout
-zawiera wyłącznie 13 ścieżek w dotychczasowej kolejności, każdą zakończoną
+zawiera wyłącznie 14 ścieżek w kolejności manifestu, każdą zakończoną
 bajtem NUL (także ostatnią). Ścieżki zachowują postać `--output-dir`;
 spacje i znaki nowej linii nie są separatorami. Bez tej flagi pozostają
 komunikaty `wrote:` i podsumowanie. Błędy zachowują dotychczasowe kanały i kody;
@@ -83,12 +83,12 @@ uv run --frozen python scripts/build_release_artifacts.py \
 Workflow wydania czyta tę listę jako tablicę argumentów `gh`, bez wildcardu,
 ponownego spisu nazw ani wykonywania zawartości listy. Plik listy leży poza
 `build/exports/` i nie jest publicznym artefaktem. Paczka wydania nadal ma
-13 plików, a preview dodaje tylko `preview.json` i `SHA256SUMS`. Zaufany
+14 plików, a preview dodaje tylko `preview.json` i `SHA256SUMS`. Zaufany
 publisher komentarza nadal korzysta wyłącznie z metadanych GitHub.
 
 Samodzielny eksport Best publikuje 8 plików z `BestMeasurementsExportResult`.
 Po walidacji wejścia i historii nadal odmawia nadpisania katalogu zawierającego
-choć jeden z pięciu pozostałych plików pełnego wydania. Do przebudowy pełnej
+choć jeden z sześciu pozostałych plików pełnego wydania. Do przebudowy pełnej
 paczki użyj buildera wydania albo osobnego `--output-dir`.
 
 ## Wersjonowanie
@@ -103,6 +103,7 @@ sekcji `CHANGELOG.md` o tym samym numerze wersji.
 |---|---|---|
 | `build/exports/katalog.dump` | Pełny snapshot katalogu z bibliografią i historią. | PostgreSQL custom dump; odtworzenie sprawdzane podczas buildu. |
 | `build/exports/katalog.gpkg` | Warstwy Best oraz wszystkich pomiarów. | GeoPackage; geometria Point, jawny CRS, wysokość osobno. |
+| `build/exports/object-id-migration.csv` | Historia sześciu zmian ID obiektów. | CSV UTF-8. |
 | `build/exports/best-measurements.csv` | Plaski eksport najlepszego pomiaru dla kazdego obiektu. | CSV, WGS84 + EPSG:2180. |
 | `build/exports/best-measurements.geojson` | Ten sam plaski eksport jako warstwa punktowa. | GeoJSON `FeatureCollection`, geometria WGS84 lon/lat. |
 | `build/exports/best-measurements.shp.zip` | Warstwa punktowa do QGIS/desktop GIS. | ZIP Shapefile, geometria EPSG:2180. |
@@ -194,6 +195,22 @@ podglądu lokalnego. W JSON: `counts`, `selected_points`, `measurement_history`;
 liczniki źródeł/kategorii/statusów zawierają tylko występujące wartości.
 Tabele Markdown pokazują także zera. Nie ma ręcznych liczników w README.
 Statystyki są dodatkiem dla wydań po v1.0.4; nie aktualizują starszych wydań.
+
+## `object-id-migration.csv`
+
+Pełna paczka i jej podgląd zawierają dokładną kopię
+[wersjonowanego pliku](../config/object-id-migration.csv). Samodzielny
+eksport Best zachowuje osiem plików. CSV używa przecinka i nagłówka
+`old_object_id,new_object_id,name_local,old_sector_code,new_sector_code,reason`.
+Kody odnoszą się do prefiksów w chwili korekty. Aktualny sektor punktu
+odczytaj z geometrii pomiaru w GeoPackage.
+
+Przy przejściu między wydaniami zamień klucz obiektu w powiązaniach
+według `old_object_id` → `new_object_id`. Zachowaj pozostałe ID, w tym
+drugą część klucza pomiaru `(object_id, measurement_id)`. Nie twórz drugiego
+obiektu. Gdy oba klucze występują w jednej bazie docelowej, najpierw
+wyjaśnij kolizję. Zmiana zrywa bezpośrednie łączenia po sześciu starych ID.
+Schematy CSV Best, GPX, GeoJSON, SHP i Excela pozostają bez zmian.
 
 ## `best-measurements.csv`
 

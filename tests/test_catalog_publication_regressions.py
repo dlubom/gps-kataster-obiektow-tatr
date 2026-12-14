@@ -112,7 +112,7 @@ def test_catalogue_readback_failure_preserves_previous_artifact_set(
     output = tmp_path / "exports"
     copy_release_template(data, output)
     before = {path.name: path.read_bytes() for path in output.iterdir()}
-    assert len(before) == 13
+    assert len(before) == 14
 
     write_catalogue_tables = geopackage._write_catalogue_tables
 

@@ -36,6 +36,7 @@ from gps_kataster_obiektow_tatr.data_loader import (
     LoadedYamlRecord,
     load_yaml_dataset,
 )
+from gps_kataster_obiektow_tatr.id_migration import retired_ids
 
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "schema/catalog.sql"
 DOCKER_IMAGE = (
@@ -183,7 +184,16 @@ class Catalog:
         """SQL integrity, domain and geography findings plus attachment checks."""
         from gps_kataster_obiektow_tatr.validator import ValidationIssue, ValidationSeverity
 
-        findings = []
+        findings = [
+            ValidationIssue(
+                "RETIRED_OBJECT_ID",
+                ValidationSeverity.ERROR,
+                self.paths["object", old],
+                f"{old} is retired in favour of {new}.",
+            )
+            for old, new in retired_ids().items()
+            if ("object", old) in self.paths
+        ]
         for view, severity in [
             ("v_integrity_issues", ValidationSeverity.ERROR),
             ("v_warnings", ValidationSeverity.WARNING),

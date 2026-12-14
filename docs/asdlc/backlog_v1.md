@@ -23,7 +23,7 @@ oraz issues sprawdź przed wznowieniem pracy.
 | PBI-118, paczka QGIS | Osobny [PR #39](https://github.com/dlubom/gps-kataster-obiektow-tatr/pull/39); nie włączać do PBI-119. |
 | PBI-110, wywierzyska | [Projekt](plans/PBI-110-design.md) do akceptacji; nie przypisywać nierozstrzygniętego punktu Bystrej. |
 | Odroczone obiekty TPN | [PBI-113](verification/PBI-113.md); wymagana ocena wskazanych niejednoznaczności. |
-| Ponowne użycie wycofanych ID | [Issue #33](https://github.com/dlubom/gps-kataster-obiektow-tatr/issues/33); rejestr wyłączony z bieżącego planu |
+| Ponowne użycie wycofanych ID | [Issue #33](https://github.com/dlubom/gps-kataster-obiektow-tatr/issues/33); ogólny rejestr poza sześcioma zastrzeżonymi ID |
 | Systemy i historyczne części jaskiń | [Issue #34](https://github.com/dlubom/gps-kataster-obiektow-tatr/issues/34) |
 | Położenie głównego otworu Mylnej | [Issue #36](https://github.com/dlubom/gps-kataster-obiektow-tatr/issues/36) |
 

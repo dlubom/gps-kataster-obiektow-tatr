@@ -20,6 +20,7 @@ from gps_kataster_obiektow_tatr.id_allocation import (  # noqa: E402
     file_ids,
     format_id,
 )
+from gps_kataster_obiektow_tatr.id_migration import retired_ids  # noqa: E402
 from gps_kataster_obiektow_tatr.prefix_resolver import (  # noqa: E402
     PrefixResolution,
     PrefixResolutionStatus,
@@ -67,7 +68,12 @@ def next_object_id(prefix: str, *, objects_dir: Path = DEFAULT_OBJECTS_DIR) -> s
 def next_object_number(prefix: str, *, objects_dir: Path = DEFAULT_OBJECTS_DIR) -> int:
     """Return one greater than the highest existing object number for a prefix."""
 
-    return IdSequence(prefix, existing_ids=file_ids(objects_dir / prefix)).next_number()
+    sequence = IdSequence(prefix, existing_ids=file_ids(objects_dir / prefix))
+    retired = retired_ids()
+    number = sequence.next_number()
+    while format_id(prefix, number) in retired:
+        number = sequence.next_number()
+    return number
 
 
 def propose_id(

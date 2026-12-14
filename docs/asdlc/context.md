@@ -9,7 +9,7 @@ Bieżące wejścia wymagają katalogów `objects`, `caves`, `relations` i
 Program obejmuje odczyt, walidację i eksporty. Zakończone importery,
 propozycje zmian, writer YAML, profiler i jednorazowe naprawy są usunięte.
 Pobieranie źródeł TPN/NMT i przydzielanie ID pozostają dostępne.
-Nie wprowadzono rejestru wycofanych ID ani nowych wyjątków ochrony historii.
+Jedyny wyjątek historii obejmuje [sześć zatwierdzonych par ID](../../config/object-id-migration.csv).
 
 Eksporty korzystają ze wspólnego, niezmiennego `ExportData`; historyczny
 pomiar nie dziedziczy braków z Best. Geografię katalogu sprawdza PostGIS.
@@ -65,7 +65,7 @@ Punkty zależne nie mogą być dodatkowymi niezależnymi fixami JKTZ.
 - Porównanie trzech dawnych pozycji Mylnej KSZ-0064 pozostaje w otwartym
   [issue #36](https://github.com/dlubom/gps-kataster-obiektow-tatr/issues/36).
   Bieżący ręczny Best to m-004 z sieci opisanej w [PBI-117](verification/PBI-117.md).
-- Rezerwacja wycofanych ID nie jest wdrożona i pozostaje poza czyszczeniem kodu;
+- Ogólny rejestr poza sześcioma trwale wycofanymi ID pozostaje w
   [issue #33](https://github.com/dlubom/gps-kataster-obiektow-tatr/issues/33).
 - Potwierdzone części systemów KKTJ wskazują pozycję zbiorczą przez
   `system_cave_id`. Eksporty pokazują wymiary systemu obok wymiarów części.

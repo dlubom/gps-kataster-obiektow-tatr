@@ -132,7 +132,7 @@ błąd operacji, kod 2 błąd argumentów; ostrzeżenia nie blokują poprawnego 
 Wspólne formatowanie nie zmienia tej polityki ani zaakceptowanego baseline.
 
 `build_release_artifacts.py --artifact-list` udostępnia po sukcesie ten sam
-sprawdzony komplet 13 ścieżek co builder, rozdzielony bajtami NUL. Domyślne
+sprawdzony komplet 14 ścieżek co builder, rozdzielony bajtami NUL. Domyślne
 komunikaty tekstowe pozostają bez zmian. Lista dla workflow leży poza paczką;
 Best nadal chroni pełne wydanie po kontroli wejścia i historii.
 Wskazuj osobny katalog wynikowy: źródłowe `data/`, jego podkatalogi
@@ -173,7 +173,7 @@ Wynik dla tego obiektu to `MLZ-0068 → C-0648 → C-0295`. W QGIS obie tabele
 otwierają się jako atrybuty bez geometrii. Do porównania z CSV użyj plików
 z tej samej paczki. Klucze `object_id`, `measurement_id` identyfikują
 wiersz Best. Przed podmianą paczki builder odczytuje tabele i warstwy
-przez SQLite i GDAL. W razie błędu dotychczasowe 13 plików zachowuje nazwy
+przez SQLite i GDAL. W razie błędu dotychczasowe 14 plików zachowuje nazwy
 i zawartość.
 
 ## Pobieranie jaskiń, lejów i sztolni z API TPN
@@ -361,8 +361,26 @@ Kanoniczny loader odrzuca pola wyliczane, aby edycja nie była ignorowana.
 `id_allocation.IdSequence` obsługuje `assign_id`: numer jest największym
 istniejącym + 1, bez wypełniania luk. `file_ids` rozpoznaje rzeczywiste pliki
 `.yml`, `.yaml` i `.sql`; loader katalogu nie przyjmuje plików SQL. Propozycja
-nie zapisuje YAML ani trwałej rezerwacji. Nie ma rejestru wycofanych ID ani
-ochrony przed równoległym przydziałem; kolizje blokuje walidacja.
+nie zapisuje YAML ani trwałej rezerwacji. Sześć ID wycofanych w [tabeli](../config/object-id-migration.csv)
+jest trwale niedostępnych. Kontrola historii nie pozwala rozszerzać tej listy
+przez zmianę samego CSV. Równoległe przydziały wymagają koordynacji.
+Przed scaleniem sprawdź dostępność numerów, w tym STR-0047 po STR-0044
+do STR-0046 przeznaczonych dla PR #57. W razie kolizji wstrzymaj migrację.
+
+### Wdrożenie korekty historycznej
+
+1. Dostarcz kolumny sektorów niezależnie w PR #58. Potem przenieś bazę
+   PR migracyjnego na `main` i powtórz walidację z rzeczywistym rodzicem.
+2. Przed zmianą wydania GPS wdróż mapę rozpoznającą obie wersje ID
+   i obsługę starej migawki w Georeferencerze. JKTZ ma jedną wzmiankę
+   archiwalną i żadnego czynnego dowiązania do tych sześciu punktów.
+3. Po odrębnej zgodzie na wydanie przekaż WROGEO tabelę z tej samej paczki
+   co dane. Sprawdź łączenia w GIS, WMS i Potree. Zachowaj stare paczki.
+4. Przypnij opublikowany CSV Best z sumą SHA-256 w Georeferencerze.
+   Porównaj raport wpływu, TFW, QA i komplet rastrów. Zmiana samego ID
+   nie może przesunąć planu. Sprawdź JKTZ na jednej migawce oraz mapę
+   z planami sprzed i po zmianie. W razie błędu wróć do poprzedniego
+   zestawu przypiętych wydań bez przydzielania dawnych ID.
 
 Buildery i CLI używają `utc_timestamp` z dokładnością do sekundy; jawny
 `--generated-at` ma pierwszeństwo.

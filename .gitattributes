@@ -6,3 +6,5 @@ docs/asdlc/verification/PBI-117/engines/walls-*.lst -text whitespace=cr-at-eol
 
 # Source TSV values retain empty cells (including trailing tab separators).
 data/sources/marek-jedrzejczak/corrected-2026-11-16/*.tsv -whitespace
+
+config/object-id-migration.csv text eol=lf

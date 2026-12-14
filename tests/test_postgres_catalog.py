@@ -35,6 +35,20 @@ def snapshot(tmp_path, records):
     return tmp_path
 
 
+def test_reused_id_rejected_without_git_history(tmp_path, records):
+    records[0]["id"] = "KSW-0127"
+    data = snapshot(tmp_path / "reuse", records)
+    with (
+        pytest.raises(CatalogLoadError, match="KSW-0127 is retired in favour of KSZ-0118"),
+        open_catalog(data),
+    ):
+        pytest.fail("A retired ID must never become active again")
+    with open_catalog(data, validate=False) as catalog:
+        assert [issue.code for issue in catalog.issues() if issue.severity == "error"] == [
+            "RETIRED_OBJECT_ID"
+        ]
+
+
 def test_native_catalog_round_trip(tmp_path, records):
     with open_catalog(snapshot(tmp_path / "first", records)) as catalog:
         dataset = catalog.dataset()

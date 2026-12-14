@@ -1,14 +1,14 @@
 schema_version: 1
-id: MLZ-0045
+id: STR-0047
 category: jaskinia_otwor
 name_local: Komora w Jatkach
 cave_id: C-0469
 membership_ordinal: 1
 id_assignment:
-  method: auto
-  assigned_from_measurement_id: m-001
-  assigned_prefix: MLZ
-  prefix_override_reason: null
+  method: manual
+  assigned_from_measurement_id: m-002
+  assigned_prefix: STR
+  prefix_override_reason: Jednorazowa korekta ID wedlug sektora Best TPN m-002 (2026-12-14).
 external_refs:
 - system: TPN
   ref_type: source_globalid

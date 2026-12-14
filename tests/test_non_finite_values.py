@@ -75,7 +75,7 @@ def test_non_finite_measurement_blocks_validation_and_all_artifacts(
         parse_constant=_reject_json_constant,
     )
     before_output = _snapshot(output)
-    assert len(before_output) == 13
+    assert len(before_output) == 14
     # Corrupt a historical, rejected, non-best measurement: the entire history is checked.
     other = deepcopy(obj["measurements"][0])
     other.update(id="m-002", verification_status="odrzucony")

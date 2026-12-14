@@ -53,6 +53,9 @@ Read these files before making changes:
   block writes/builds; never replace an event's real base with candidate HEAD.
 - Existing measurements and their order are immutable; corrections append a new
   measurement. Unknown bibliography is legal and reported as a warning.
+- Object IDs remain stable across Best changes. The six pairs in
+  `config/object-id-migration.csv` are a closed historical exception. Never
+  reuse retired IDs or recalculate an existing ID from a later measurement.
 - `Obiekt` is a concrete field object / point.
 - `Jaskinia` is a logical/catalog entity grouping one or more objects.
 - TPN `GLOBALID` generally belongs to `Obiekt.external_refs`.

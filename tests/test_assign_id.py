@@ -184,3 +184,9 @@ def test_reserving_more_ids_never_reuses_a_number():
     assert sequence.next_id() == "KSW-0003"
     sequence.reserve(["KSW-0010"])
     assert sequence.next_id() == "KSW-0011"
+
+
+def test_assignment_skips_retired_number(tmp_path):
+    (tmp_path / "KSW").mkdir()
+    (tmp_path / "KSW/KSW-0126.yml").touch()
+    assert assign_id.next_object_id("KSW", objects_dir=tmp_path) == "KSW-0128"
