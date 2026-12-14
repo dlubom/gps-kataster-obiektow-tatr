@@ -40,10 +40,11 @@ Builder przygotowuje wspólne, niezmienne dane eksportowe raz po walidacji.
 Best, Excel, GeoPackage i statystyki korzystają z tej samej historii, wyboru
 PostgreSQL i czasu generowania. Samodzielny eksport Best używa tego samego
 przygotowania. Pominięte i null pola starego pomiaru pozostają puste.
-Regiony GPX pochodzą z `v_measurement_regions` przez jedno zbiorcze zapytanie
+Regiony dla GPX i GeoPackage pochodzą z `v_measurement_regions` przez jedno zbiorcze zapytanie
 projekcji na istniejącym połączeniu. `ST_Covers` i `boundaries.ordinal` określają
 przypisanie, także na granicach poligonów i ich otworów. Niezmienne metadane
-odczytu nie trafiają do YAML ani publicznych kolumn. Grupowanie używa regionu
+odczytu pozostają poza YAML. GeoPackage udostępnia kod i nazwę sektora.
+Grupowanie GPX używa regionu
 faktycznie wybranego Best; brak/nieznany region i grupa ponad 500 punktów dają
 `GpxGroupingError` przed publikacją, zachowując wcześniejsze pliki.
 Walidacja geografii korzysta wyłącznie z `v_geography_issues` w PostGIS;
@@ -155,6 +156,10 @@ bez systemu. [Kontrakt kolumn](../specyfikacja_gps_kataster_obiektow_tatr_v_2.md
 
 ```bash
 sqlite3 -readonly -header -column build/exports/katalog.gpkg <<'SQL'
+-- Liczba obiektów według położenia Best, także przy ręcznym wyborze.
+SELECT sector_code, sector_name, COUNT(*) AS liczba_obiektow
+FROM best GROUP BY sector_code, sector_name ORDER BY sector_code;
+
 SELECT o.object_id, c.cave_id, c.name AS cave_name,
        s.cave_id AS system_cave_id, s.name AS system_name
 FROM objects AS o

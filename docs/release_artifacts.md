@@ -267,7 +267,7 @@ PostgreSQL co katalog. `ST_Covers` obejmuje granice poligonów, także granice
 ich otworów; przy nakładaniu wygrywa niższy `boundaries.ordinal`.
 Eksporter odczytuje region faktycznie wybranego pomiaru (również manual),
 nie trwałego ID ani propozycji auto. `ExportData` przechowuje go wewnętrznie;
-nie ma ponownego resolvera Pythona ani nowych publicznych kolumn.
+grupowanie GPX nie wymaga ponownego obliczania położenia w Pythonie.
 Wschód/zachód danej doliny pozostają w jednej grupie. Kolejność punktów
 pozostaje zgodna z pełnym GPX, według ID. Powstają też puste pliki grup.
 
@@ -334,6 +334,14 @@ Pierwsza zawiera jeden wybrany pomiar na obiekt, druga pełną historię,
 także pomiary starsze i odrzucone. Tożsamość wiersza określa para
 `object_id` i `measurement_id`. Wysokość i datum są atrybutami niezależnymi
 od poziomego CRS; nie deklarujemy przez to znanego układu pionowego.
+
+Do filtrowania punktów w GIS używaj dwóch ostatnich pól tekstowych obu warstw.
+`sector_code` zawiera kod (np. `KSW`), a `sector_name` nazwę (np. „Dolina
+Kościeliska - Wschód”). Poza dolinami pola przyjmują wartości `PL` – „Polska
+poza sektorami” lub `SK` – „Słowacja poza sektorami”. Sektor wynika z położenia
+danego pomiaru w PostGIS. Może się różnić między pomiarami tego samego obiektu
+i od prefiksu trwałego ID. Warstwa `best` podaje sektor wybranego pomiaru,
+także przy wyborze ręcznym. [Przykład grupowania](operations.md#odczyt-katalogu-z-geopackage).
 
 Podczas buildu GeoPackage jest ponownie odczytywany. Sprawdzane są deklaracje
 typów wszystkich pól (także pustych warstw i kolumn null), EPSG:2180, Point, ID,

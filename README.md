@@ -28,7 +28,7 @@ Na tej stronie rozwiń listę **Assets** (pliki do pobrania) i wybierz nazwę z 
 | Otworzyć czytelną tabelę w Excelu | `katalog.xlsx` — arkusze **Best** i **Full** |
 | Pobrać tabelę CSV | [CSV — `best-measurements.csv`](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.csv) |
 | Pracować z warstwą punktów w QGIS lub innym programie mapowym | `best-measurements.geojson` lub `best-measurements.shp.zip` |
-| Analizować pełną historię pomiarów | `katalog.gpkg` — warstwy Best i pełnej historii; `katalog.dump` — pełna baza PostgreSQL |
+| Analizować pełną historię pomiarów | `katalog.gpkg` — warstwy Best i pełnej historii z sektorem każdego pomiaru; `katalog.dump` — pełna baza PostgreSQL |
 
 Dump i GeoPackage dotyczą wydań po migracji na PostgreSQL. Starsze paczki
 udostępniają pełną bazę jako `katalog.sqlite.zip`.

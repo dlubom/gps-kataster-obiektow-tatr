@@ -8,6 +8,12 @@ wersjonowanie od `v1.0.0` stosuje [Semantic Versioning](https://semver.org/).
 
 ## [Niewydane]
 
+### Dodano
+
+- Warstwy `best` i `measurements` w `katalog.gpkg` zawierają teraz na końcu
+  `sector_code` i `sector_name` według położenia każdego pomiaru w PostGIS.
+  Wybór ręczny Best zachowuje sektor wskazanego pomiaru.
+
 ## [v2.1.3] - 2026-11-16
 
 ### Poprawiono

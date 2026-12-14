@@ -864,6 +864,21 @@ pomiary, a `measurements` pełną historię. Obie warstwy mają geometrię
 dwuwymiarową Point w EPSG:2180. Wysokość i datum są osobnymi atrybutami.
 Pełny model relacyjny, w tym bibliografia, jest dostępny w dumpie.
 
+### Sektor geograficzny pomiaru
+
+Ostatnie dwie kolumny warstw `best` i `measurements`, także pustych, to
+`sector_code TEXT` i `sector_name TEXT` (w tej kolejności). Dla każdego
+`(object_id, measurement_id)` źródłem jest `v_measurement_regions`.
+`ST_Covers` uwzględnia brzegi poligonu i jego otworów, a przy kilku
+dopasowaniach wygrywa najniższe `boundaries.ordinal`.
+
+Dolina dostarcza `prefix` i `name`, np. `KSW` i „Dolina Kościeliska - Wschód”.
+Poza dolinami obowiązują pary `PL` – „Polska poza sektorami” i
+`SK` – „Słowacja poza sektorami”. Punkt poza zasięgiem nadal blokuje build.
+Każdy pomiar historii ma własny sektor. W `best` jest on identyczny jak
+w wybranym wierszu historii, również po wyborze ręcznym. Prefiks `object_id`
+i `assigned_prefix` nie uczestniczą w przypisaniu.
+
 ### Tabele katalogowe GeoPackage
 
 Tabele `caves` i `objects` powstają z tego samego zweryfikowanego snapshotu
@@ -999,7 +1014,8 @@ wynika z regionu wskazanego Best w `v_measurement_regions`: PostGIS stosuje
 na zewnętrznych granicach i granicach otworów w poligonach. `Catalog.dataset()`
 przenosi regiony osobno od rekordów YAML, a `ExportData` wybiera region manual
 albo auto Best. Build i standalone GPX nie uruchamiają resolvera Pythona.
-Region jest wewnętrzną daną sterującą; nie dodaje kolumn CSV, Full ani GeoPackage.
+Pola sektora są publiczne wyłącznie w warstwach punktowych GeoPackage.
+Grupowanie GPX i schematy pozostałych eksportów pozostają bez zmian.
 Trwałe ID i propozycja auto nie zastępują regionu wskazanego manual Best.
 Wschód/zachód każdej doliny pozostają razem. Mapowanie grup opisuje
 `docs/release_artifacts.md`. Waypointy zachowują wszystkie pola pełnego GPX;
