@@ -8,6 +8,13 @@ wersjonowanie od `v1.0.0` stosuje [Semantic Versioning](https://semver.org/).
 
 ## [Niewydane]
 
+### Zmieniono
+
+- Jednorazowo zmieniono sześć `object_id` według sektora Best. Odbiorcy
+  łączący dane po ID powinni zastosować [tabelę przejścia](config/object-id-migration.csv)
+  dołączoną do pełnej paczki jako `object-id-migration.csv`. Dawne ID są
+  zastrzeżone. Współrzędne, historia i identyfikatory jaskiń pozostają bez zmian.
+
 ### Dodano
 
 - Warstwy `best` i `measurements` w `katalog.gpkg` zawierają teraz na końcu

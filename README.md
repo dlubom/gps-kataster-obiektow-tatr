@@ -27,6 +27,7 @@ Na tej stronie rozwiń listę **Assets** (pliki do pobrania) i wybierz nazwę z 
 | Wgrać punkty do GPS | [GPX — `best-measurements.gpx`](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.gpx) |
 | Otworzyć czytelną tabelę w Excelu | `katalog.xlsx` — arkusze **Best** i **Full** |
 | Pobrać tabelę CSV | [CSV — `best-measurements.csv`](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.csv) |
+| Powiązać sześć dawnych ID obiektów z nowymi | [Tabela migracji — `object-id-migration.csv`](config/object-id-migration.csv) |
 | Pracować z warstwą punktów w QGIS lub innym programie mapowym | `best-measurements.geojson` lub `best-measurements.shp.zip` |
 | Analizować pełną historię pomiarów | `katalog.gpkg` — warstwy Best i pełnej historii z sektorem każdego pomiaru; `katalog.dump` — pełna baza PostgreSQL |
 

@@ -435,6 +435,20 @@ ID raz utrwalone nie zmienia się, nawet jeśli:
 
 Zmiana prefixu jest dopuszczalna wyłącznie przed pierwszym utrwaleniem ID, w trybie draft.
 
+**Jednorazowy wyjątek historyczny z 2026-12-14.** Operator zatwierdził
+wyłącznie sześć par z [tabeli przejścia](config/object-id-migration.csv).
+Pierwotne ID wynikały z PIG m-001. Po indywidualnej ocenie przyjęto
+sektory punktów Best TPN m-002. Decyzja dotyczy identyfikacji i nie zwiększa
+dokładności ani statusu weryfikacji pomiarów. Pozostałe rozbieżności pozostają
+ostrzeżeniami. Każde następne przesunięcie Best zachowuje ID.
+
+Porównanie z wersją sprzed migracji dopuszcza tylko zastąpienie starego ID
+niezajętym następcą z tabeli i dokładnie określony zapis `id_assignment`
+(manual, nowy prefiks, m-002, uzasadnienie). Treść i kolejność pomiarów,
+Best, powiązania oraz pozostałe dane muszą być identyczne. Od kolejnej
+rewizji obowiązuje zwykła ochrona historii. Każdy dawny ID jest zastrzeżony
+bezterminowo. Jego obecność w aktywnym katalogu powoduje błąd `RETIRED_OBJECT_ID`.
+
 ### 5.5 Prefix mismatch
 
 Walidacja prefixu nie może łamać zasady niezmienności ID.
@@ -457,7 +471,7 @@ Zasada V1:
   są odczytywane z `data/objects/{PREFIX}/`,
 - `assign_id` korzysta z `IdSequence`; adapter nazw rozpoznaje pliki `.yml`,
   `.yaml`, `.sql`, ignorując katalogi udające plik ID. Propozycja nie zapisuje
-  YAML ani trwałych rezerwacji; wycofane ID nie mają osobnego rejestru (issue #33),
+  YAML ani trwałych rezerwacji. Pomija zastrzeżone numery z §5.4,
 - konflikt ID jest wykrywany przez walidator jako błąd,
 - nie wprowadzamy osobnego pliku liczników ani bota nadającego ID.
 
@@ -828,10 +842,10 @@ zastępuje wcześniejszych poprawnych wyników. Tymczasowa baza jest usuwana
 również po błędzie. `build/` pozostaje ignorowany przez Git.
 
 Builder, CLI i paczkowanie konsumują `ReleaseArtifactsResult.artifact_paths`:
-8 plików Best oraz 5 dodatkowych plików wydania, w stałej kolejności. Przed
+8 plików Best oraz 6 dodatkowych plików wydania, w stałej kolejności. Przed
 podmianą katalogu sprawdzany jest dokładny zestaw zwykłych plików, bez braków,
 nadmiaru, duplikatów, dowiązań i ścieżek poza katalogiem wynikowym. Opcjonalne
-`build_release_artifacts.py --artifact-list` zwraca po sukcesie 13 ścieżek
+`build_release_artifacts.py --artifact-list` zwraca po sukcesie 14 ścieżek
 rozdzielonych bajtem NUL na stdout. Workflow używa tej listy jako argumentów
 publikacji; nie utrzymuje drugiego spisu ani nie zbiera obcych plików wildcardem.
 Lista nie wchodzi do paczki. Domyślny tekst CLI oraz kody, kanały diagnostyki
@@ -904,7 +918,7 @@ Odczyt kontrolny przez SQLite i GDAL porównuje komplet ID i wszystkie
 wartości ze snapshotem oraz sprawdza deklaracje, integralność SQLite,
 unikalność, klucze obce i brak cykli systemów. Kontrole obu warstw punktowych
 obejmują atrybuty, CRS i geometrię. Błąd odczytu blokuje podmianę całego
-zestawu 13 plików, zachowując poprzednie wyniki. [Przykład zapytania](docs/operations.md#odczyt-katalogu-z-geopackage).
+zestawu 14 plików, zachowując poprzednie wyniki. [Przykład zapytania](docs/operations.md#odczyt-katalogu-z-geopackage).
 
 Python pozostaje odpowiedzialny za pliki, lifecycle bazy i zapis
 formatów konsumenckich. Walidacje, które dotyczą systemu plików lub źródła
@@ -959,6 +973,7 @@ Każdy release zawiera:
 | `chocholowska-lejowa-koscieliska.gpx` | GPX | Dodatkowy podzbiór: całe doliny Chochołowska, Lejowa i Kościeliska; do 500 punktów. |
 | `mietusia-sucha-woda.gpx` | GPX | Dodatkowy podzbiór: całe doliny od Miętusiej po Suchą Wodę; do 500 punktów. |
 | `pozostale-pl-sk.gpx` | GPX | Dodatkowy podzbiór: PL/SK poza granicami regionów dolin; do 500 punktów. |
+| `object-id-migration.csv` | CSV UTF-8 | Stała tabela sześciu par z §5.4 w pełnym wydaniu i podglądzie PR. |
 | `best-measurements.csv` | CSV | Oba układy współrzędnych. |
 | `katalog.xlsx` | Excel | Best: podstawowe pola wybranych punktów z CSV; Full: wszystkie pomiary z danymi obiektu z PostgreSQL, także starsze/odrzucone, z oznaczeniem wyboru. Filtry, typowane liczby i daty, polskie nagłówki. |
 | `best-measurements.shp.zip` | ESRI Shapefile | EPSG:2180, QGIS / TPN. |

@@ -70,6 +70,11 @@ def test_build_release_artifacts_writes_full_expected_set(tmp_path: Path) -> Non
         output_dir / "statistics.json",
         output_dir / "statistics.md",
         output_dir / "katalog.xlsx",
+        output_dir / "object-id-migration.csv",
+    )
+    assert (
+        result.migration_path.read_bytes()
+        == (REPO_ROOT / "config/object-id-migration.csv").read_bytes()
     )
     for artifact_path in result.artifact_paths:
         assert artifact_path.exists()
@@ -131,6 +136,7 @@ def test_build_release_artifacts_cli_is_local_dry_run(tmp_path: Path) -> None:
         "statistics.json",
         "statistics.md",
         "katalog.xlsx",
+        "object-id-migration.csv",
     ):
         assert (output_dir / filename).exists()
     assert not dump_path.exists()
@@ -585,6 +591,7 @@ def test_cli_artifact_list_drives_release_workflow_without_publishing(tmp_path):
         "statistics.json",
         "statistics.md",
         "katalog.xlsx",
+        "object-id-migration.csv",
     )
     assets = [str(output / name) for name in filenames]
     assert result.stderr == b""

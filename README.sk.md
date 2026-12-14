@@ -27,6 +27,7 @@ a vyberte názov z tabuľky.
 | Nahrať body do GPS prijímača | [GPX — `best-measurements.gpx`](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.gpx) |
 | Otvoriť prehľadnú tabuľku v Exceli | `katalog.xlsx` — hárky **Best** a **Full** |
 | Stiahnuť tabuľku CSV | [CSV — `best-measurements.csv`](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.csv) |
+| Prepojiť šesť pôvodných ID objektov s novými | [Tabuľka zmien — `object-id-migration.csv`](config/object-id-migration.csv) |
 | Pracovať s bodovou vrstvou v QGIS alebo inom mapovom programe | `best-measurements.geojson` alebo `best-measurements.shp.zip` |
 | Analyzovať celú históriu meraní | `katalog.gpkg` — vrstvy Best a celej histórie so sektorom každého merania; `katalog.dump` — úplná databáza PostgreSQL |
 

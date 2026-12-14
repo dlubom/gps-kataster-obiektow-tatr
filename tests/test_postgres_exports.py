@@ -12,10 +12,10 @@ from gps_kataster_obiektow_tatr.build_db import build_database
 from gps_kataster_obiektow_tatr.release_artifacts import build_release_artifacts
 
 
-def test_release_has_only_thirteen_verified_assets(tmp_path):
+def test_release_has_only_fourteen_verified_assets(tmp_path):
     data, baseline = source(tmp_path)
     result = build_release_artifacts(data_dir=data, output_dir=tmp_path / "exports", **baseline)
-    assert len(result.artifact_paths) == 13
+    assert len(result.artifact_paths) == 14
     assert {p.name for p in result.artifact_paths} >= {"katalog.dump", "katalog.gpkg"}
     assert not any("sqlite" in p.name for p in result.artifact_paths)
     assert set((tmp_path / "exports").iterdir()) == set(result.artifact_paths)

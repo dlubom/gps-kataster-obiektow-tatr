@@ -1,14 +1,14 @@
 schema_version: 1
-id: BYZ-0020
+id: BYW-0045
 category: jaskinia_otwor
 name_local: Jaskinia w Cycku
 cave_id: C-0444
 membership_ordinal: 1
 id_assignment:
-  method: auto
-  assigned_from_measurement_id: m-001
-  assigned_prefix: BYZ
-  prefix_override_reason: null
+  method: manual
+  assigned_from_measurement_id: m-002
+  assigned_prefix: BYW
+  prefix_override_reason: Jednorazowa korekta ID wedlug sektora Best TPN m-002 (2026-12-14).
 external_refs:
 - system: TPN
   ref_type: source_globalid

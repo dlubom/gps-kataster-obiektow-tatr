@@ -50,7 +50,8 @@ LOCATIONS = (
 
 def _write_points(data: Path, locations: tuple[tuple[float, float], ...]) -> None:
     initialize_source(data)
-    for i, (lat, lon) in enumerate(locations, 1):
+    # Keep large synthetic groups clear of the retired KSW-0127.
+    for i, (lat, lon) in enumerate(locations, 1001 if len(locations) >= 127 else 1):
         obj = deepcopy(_valid_object(notes=True))
         obj["id"] = f"KSW-{i:04d}"
         obj.pop("cave_id")

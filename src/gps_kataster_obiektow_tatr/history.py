@@ -23,6 +23,7 @@ from gps_kataster_obiektow_tatr.data_loader import (
     require_dataset_layout,
 )
 from gps_kataster_obiektow_tatr.history_schema import validate_legacy_records
+from gps_kataster_obiektow_tatr.id_migration import retired_ids
 from gps_kataster_obiektow_tatr.validator import (
     ValidationIssue,
     ValidationSeverity,
@@ -40,6 +41,51 @@ def _source(m):
     return geometry, m.get("elevation_m"), m.get("elevation_datum")
 
 
+def _same_object_after_migration(source, target):
+    """Require the full archived record except the four approved assignment fields."""
+    if source.get("id_assignment", {}).get("assigned_from_measurement_id") != "m-001":
+        return False
+    expected = dict(
+        source,
+        id=target["id"],
+        id_assignment={
+            "method": "manual",
+            "assigned_prefix": target["id"].split("-")[0],
+            "assigned_from_measurement_id": "m-002",
+            "prefix_override_reason": "Jednorazowa korekta ID "
+            "wedlug sektora Best TPN m-002 (2026-12-14).",
+        },
+    )
+    # Only the read model adds coordinates, the computed proposal and the auto selection.
+    current = dict(target)
+    if "computed_best_measurement_id" in current:
+        current.pop("computed_best_measurement_id")
+        policy = current["best_measurement"].copy()
+        if policy.pop("measurement_id", None) != "m-002":
+            return False
+        current["best_measurement"] = policy
+        current["measurements"] = [
+            {k: v for k, v in m.items() if k not in ("lat", "lon", "x_1992", "y_1992")}
+            for m in current["measurements"]
+        ]
+    return current == expected
+
+
+def _migration_targets(baseline, dataset):
+    """Only align IDs during the single old-to-new transition."""
+    before = {r.data["id"]: r.data for r in baseline.objects}
+    after = {r.data["id"]: r.data for r in dataset.objects}
+    return {
+        old: new
+        for old, new in retired_ids().items()
+        if old in before
+        and old not in after
+        and new not in before
+        and new in after
+        and _same_object_after_migration(before[old], after[new])
+    }
+
+
 def compare_history(baseline: LoadedDataset, dataset: LoadedDataset, *, connection=None):
     """SQL protects source values and append-only order; Git extraction stays read-only."""
     if connection is None:
@@ -48,11 +94,13 @@ def compare_history(baseline: LoadedDataset, dataset: LoadedDataset, *, connecti
         with _server() as (dsn, _), psycopg.connect(dsn, row_factory=dict_row) as owned:
             return compare_history(baseline, dataset, connection=owned)
 
-    def payload(source):
+    targets = _migration_targets(baseline, dataset)
+
+    def payload(source, remap):
         return Jsonb(
             [
                 {
-                    "id": r.data["id"],
+                    "id": remap.get(r.data["id"], r.data["id"]),
                     "path": str(r.path),
                     "measurements": [
                         {"id": m["id"], "source": _source(m)} for m in r.data["measurements"]
@@ -64,7 +112,7 @@ def compare_history(baseline: LoadedDataset, dataset: LoadedDataset, *, connecti
 
     rows = connection.execute(
         (REPO_ROOT / "schema/history.sql").read_text(encoding="utf-8"),
-        (payload(baseline), payload(dataset)),
+        (payload(baseline, targets), payload(dataset, {})),
     ).fetchall()
     return tuple(
         ValidationIssue(

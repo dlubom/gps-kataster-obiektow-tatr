@@ -27,6 +27,7 @@ and choose a filename from this table.
 | Load points onto a GPS receiver | [GPX — `best-measurements.gpx`](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.gpx) |
 | Open a formatted Excel workbook | `katalog.xlsx` — **Best** and **Full** sheets |
 | Download a CSV table | [CSV — `best-measurements.csv`](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.csv) |
+| Match six retired object IDs to their successors | [Migration table — `object-id-migration.csv`](config/object-id-migration.csv) |
 | Use a point layer in QGIS or other mapping software | `best-measurements.geojson` or `best-measurements.shp.zip` |
 | Analyse the full measurement history | `katalog.gpkg` — Best and full-history layers with each measurement’s geographic sector; `katalog.dump` — the complete PostgreSQL database |
 

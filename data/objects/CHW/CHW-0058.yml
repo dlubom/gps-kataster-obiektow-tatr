@@ -1,14 +1,14 @@
 schema_version: 1
-id: PL-0019
+id: CHW-0058
 category: jaskinia_otwor
 name_local: Schron w Skale Kmietowicza II
 cave_id: C-0328
 membership_ordinal: 1
 id_assignment:
-  method: auto
-  assigned_from_measurement_id: m-001
-  assigned_prefix: PL
-  prefix_override_reason: null
+  method: manual
+  assigned_from_measurement_id: m-002
+  assigned_prefix: CHW
+  prefix_override_reason: Jednorazowa korekta ID wedlug sektora Best TPN m-002 (2026-12-14).
 external_refs:
 - system: TPN
   ref_type: source_globalid

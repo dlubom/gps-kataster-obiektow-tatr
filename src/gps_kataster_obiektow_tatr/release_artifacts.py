@@ -1,4 +1,4 @@
-"""Atomically publish all thirteen artifacts from one validated PostgreSQL state."""
+"""Atomically publish all fourteen artifacts from one validated PostgreSQL state."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from gps_kataster_obiektow_tatr.data_loader import DEFAULT_DATA_DIR, require_dat
 from gps_kataster_obiektow_tatr.excel_export import write_excel_export
 from gps_kataster_obiektow_tatr.export_data import prepare_export_data
 from gps_kataster_obiektow_tatr.geopackage import write_geopackage
+from gps_kataster_obiektow_tatr.id_migration import MIGRATION_FILE, migration_bytes
 from gps_kataster_obiektow_tatr.postgres import verify_dump
 from gps_kataster_obiektow_tatr.release_statistics import write_release_statistics
 from gps_kataster_obiektow_tatr.validator import history_checked_catalog
@@ -30,6 +31,7 @@ RELEASE_ONLY_FILENAMES = (
     "statistics.json",
     "statistics.md",
     "katalog.xlsx",
+    MIGRATION_FILE.name,
 )
 
 
@@ -40,6 +42,7 @@ class ReleaseArtifactsResult:
     export_result: BestMeasurementsExportResult
     statistics_paths: tuple[Path, Path]
     excel_path: Path
+    migration_path: Path
 
     @property
     def artifact_paths(self):
@@ -49,6 +52,7 @@ class ReleaseArtifactsResult:
             *self.export_result.artifact_paths,
             *self.statistics_paths,
             self.excel_path,
+            self.migration_path,
         )
 
     @property
@@ -82,7 +86,9 @@ def build_release_artifacts(
     ):
         export_data = prepare_export_data(dataset, generated_at=generated_at)
         result = write_best_measurements(export_data, output_dir=stage, validation_issues=issues)
-        dump, geopackage, *statistics, excel = (stage / name for name in RELEASE_ONLY_FILENAMES)
+        dump, geopackage, *statistics, excel, migration = (
+            stage / name for name in RELEASE_ONLY_FILENAMES
+        )
         catalog.dump(dump)
         verify_dump(catalog, dump)
         write_geopackage(export_data, geopackage)
@@ -98,7 +104,10 @@ def build_release_artifacts(
             release_version=release_version,
             source_commit=source_commit,
         )
-        staged_result = ReleaseArtifactsResult(dump, geopackage, result, tuple(statistics), excel)
+        migration.write_bytes(migration_bytes())
+        staged_result = ReleaseArtifactsResult(
+            dump, geopackage, result, tuple(statistics), excel, migration
+        )
         check_artifact_set(stage, staged_result.artifact_paths)
     result = relocate_export_result(result, output_dir)
     return ReleaseArtifactsResult(
@@ -107,4 +116,5 @@ def build_release_artifacts(
         result,
         tuple(output_dir / p.name for p in statistics),
         output_dir / excel.name,
+        output_dir / migration.name,
     )
