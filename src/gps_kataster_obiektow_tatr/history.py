@@ -31,6 +31,8 @@ from gps_kataster_obiektow_tatr.validator import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+# Accepted v2.1.3 commit defining the contents of the one-time ID migration.
+_MIGRATION_BASE = "1b233ecf003b0e74933ecd8d6f1308dd78bdb6b5"
 
 
 def _source(m):
@@ -42,7 +44,7 @@ def _source(m):
     return geometry, m.get("elevation_m"), m.get("elevation_datum")
 
 
-def _migration_targets(baseline, dataset):
+def _migration_targets(baseline, dataset, *, earlier_history):
     """Align the approved keys once. Subsequent O IDs have no aliases in history."""
     before = {r.data["id"]: r.data for r in baseline.objects}
     if all(key.startswith("O-") for key in before):
@@ -58,9 +60,13 @@ def _migration_targets(baseline, dataset):
         old, new = row["old_object_id"], row["new_object_id"]
         if old in before and old not in after and new in after and new not in before:
             source = before[old]
-            # Pre-PostGIS baselines have a different source shape. SQL still checks
-            # their native positions, heights and measurement order.
-            if "x_1992" in source["measurements"][0] or _unchanged(source, after[new]):
+            # Earlier snapshots can lack later corrections. SQL always checks the
+            # original measurements, order and prefix, including pre-PostGIS data.
+            if (
+                earlier_history
+                or "x_1992" in source["measurements"][0]
+                or _unchanged(source, after[new])
+            ):
                 targets[old] = new
     return targets
 
@@ -69,6 +75,12 @@ def _unchanged(source, target):
     """Only the key can change. Strip the read model's derived fields."""
     expected = dict(source, id=target["id"])
     current = dict(target)
+    # Let history.sql compare the prefix against the mapped object. In particular,
+    # an absent key and an explicit null must remain distinct in the SQL payload.
+    for obj in (expected, current):
+        assignment = obj["id_assignment"].copy()
+        assignment.pop("assigned_prefix", None)
+        obj["id_assignment"] = assignment
     if "computed_best_measurement_id" in current:
         expected.setdefault("bibliography_status", "unknown")
         current.pop("computed_best_measurement_id")
@@ -86,13 +98,17 @@ def _unchanged(source, target):
     return current == expected
 
 
-def compare_history(baseline: LoadedDataset, dataset: LoadedDataset, *, connection=None):
+def compare_history(
+    baseline: LoadedDataset, dataset: LoadedDataset, *, connection=None, earlier_history=False
+):
     """Compare historical ID provenance and append-only measurements against Git."""
     if connection is None:
         from gps_kataster_obiektow_tatr.postgres import _server
 
         with _server() as (dsn, _), psycopg.connect(dsn, row_factory=dict_row) as owned:
-            return compare_history(baseline, dataset, connection=owned)
+            return compare_history(
+                baseline, dataset, connection=owned, earlier_history=earlier_history
+            )
 
     def payload(source, remap):
         return Jsonb(
@@ -110,7 +126,7 @@ def compare_history(baseline: LoadedDataset, dataset: LoadedDataset, *, connecti
         )
 
     try:
-        targets = _migration_targets(baseline, dataset)
+        targets = _migration_targets(baseline, dataset, earlier_history=earlier_history)
     except (OSError, ValueError) as exc:
         return (
             ValidationIssue(
@@ -189,15 +205,42 @@ def _validate_history_objects(dataset: LoadedDataset) -> LoadedDataset:
     return dataset
 
 
-def _git_baseline(base_ref: str, repo_root: Path, data_path: str) -> LoadedDataset:
+def _resolve_commit(base_ref: str, repo_root: Path) -> str:
+    return subprocess.check_output(
+        [
+            "git",
+            "-C",
+            str(repo_root),
+            "rev-parse",
+            "--verify",
+            "--end-of-options",
+            f"{base_ref}^{{commit}}",
+        ],
+        stderr=subprocess.PIPE,
+        text=True,
+    ).strip()
+
+
+def _predates_migration(sha: str, repo_root: Path) -> bool:
+    # Only a proven strict ancestor gets the historical comparison. A shallow
+    # clone or an unrelated repository keeps the strict migration check.
+    return (
+        sha != _MIGRATION_BASE
+        and subprocess.run(
+            ["git", "-C", str(repo_root), "merge-base", "--is-ancestor", sha, _MIGRATION_BASE],
+            capture_output=True,
+            check=False,
+        ).returncode
+        == 0
+    )
+
+
+def _git_baseline(sha: str, repo_root: Path, data_path: str) -> LoadedDataset:
     def git(*args):
         return subprocess.check_output(["git", "-C", str(repo_root), *args], stderr=subprocess.PIPE)
 
-    sha = (
-        git("rev-parse", "--verify", "--end-of-options", f"{base_ref}^{{commit}}").decode().strip()
-    )
     if git("cat-file", "-t", f"{sha}:{data_path}").strip() != b"tree":
-        raise ValueError(f"No baseline catalogue tree at {base_ref}:{data_path}")
+        raise ValueError(f"No baseline catalogue tree at {sha}:{data_path}")
     paths = git("ls-tree", "-r", "--name-only", "-z", sha, "--", data_path).decode().split("\0")
     paths = [
         p
@@ -211,7 +254,7 @@ def _git_baseline(base_ref: str, repo_root: Path, data_path: str) -> LoadedDatas
     if any("\n" in p or "\r" in p for p in paths):
         raise ValueError("Unsupported control character in baseline path")
     if not paths:
-        raise ValueError(f"No baseline catalogue at {base_ref}:{data_path}")
+        raise ValueError(f"No baseline catalogue at {sha}:{data_path}")
     # One Git batch reads immutable blobs; no checkout or candidate-generated baseline.
     batch = subprocess.run(
         ["git", "-C", str(repo_root), "cat-file", "--batch"],
@@ -266,7 +309,11 @@ def check_history(
 ) -> tuple[ValidationIssue, ...]:
     """Compare with Git, never candidate-generated baselines; unavailable ref blocks."""
     try:
-        baseline = _git_baseline(base_ref, repo_root, data_path)
+        sha = _resolve_commit(base_ref, repo_root)
+        baseline = _git_baseline(sha, repo_root, data_path)
+        earlier = any(
+            not r.data["id"].startswith("O-") for r in baseline.objects
+        ) and _predates_migration(sha, repo_root)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         return (
             ValidationIssue(
@@ -276,4 +323,4 @@ def check_history(
                 f"Cannot read accepted Git baseline {base_ref!r}: {exc}",
             ),
         )
-    return compare_history(baseline, dataset, connection=connection)
+    return compare_history(baseline, dataset, connection=connection, earlier_history=earlier)

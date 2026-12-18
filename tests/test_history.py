@@ -544,12 +544,7 @@ def test_changed_migration_table_stops_history_check(baseline, tmp_path, monkeyp
 def test_one_way_migration_protects_the_entire_object(tmp_path):
     from gps_kataster_obiektow_tatr.history import compare_history
 
-    original = write_canonical_history_source(tmp_path / "data")
-    old = original.objects[0].data
-    m = old["measurements"][0]
-    m.update(input_srid=4326, input_x=m.pop("lon"), input_y=m.pop("lat"))
-    candidate = deepcopy(original)
-    old["id"] = "KSW-0001"
+    original, candidate = _native_pair(tmp_path)
     assert compare_history(original, candidate) == ()
     assert compare_history(candidate, original)[0].code == "HISTORY_OBJECT_DELETED"
     for field, value in (("id", "O-0220"), ("cave_id", "C-0002"), ("name_local", "Other")):
@@ -599,3 +594,88 @@ def test_legacy_migration_retains_original_prefix(baseline, tmp_path):
     current.objects[0].data["id_assignment"]["assigned_prefix"] = "STR"
     (issue,) = compare_history(legacy, current)
     assert issue.code == "HISTORY_ASSIGNED_PREFIX_CHANGED"
+
+
+def _native_pair(tmp_path):
+    current = write_canonical_history_source(tmp_path / "data")
+    measurement = current.objects[0].data["measurements"][0]
+    measurement.update(
+        input_srid=4326, input_x=measurement.pop("lon"), input_y=measurement.pop("lat")
+    )
+    before = deepcopy(current)
+    before.objects[0].data["id"] = "KSW-0001"
+    return before, current
+
+
+@pytest.mark.parametrize("value", ["STR", None, "removed"])
+def test_first_yaml_v2_migration_reports_actual_historical_prefix(tmp_path, value):
+    from gps_kataster_obiektow_tatr.history import compare_history
+
+    before, current = _native_pair(tmp_path)
+    assignment = current.objects[0].data["id_assignment"]
+    if value == "removed":
+        del assignment["assigned_prefix"]
+    else:
+        assignment["assigned_prefix"] = value
+    (issue,) = compare_history(before, current)
+    assert issue.code == "HISTORY_ASSIGNED_PREFIX_CHANGED"
+    assert issue.path == current.objects[0].path
+    assert 'O-0219: id_assignment.assigned_prefix must remain "KSW"' in issue.description
+
+
+def test_git_history_accepts_append_before_migration_but_protects_the_transition(
+    tmp_path, monkeypatch
+):
+    from export_test_support import write_yaml
+
+    from gps_kataster_obiektow_tatr import history
+
+    before, current = _native_pair(tmp_path)
+    root = tmp_path / "accepted"
+    shutil.copytree(tmp_path / "data", root / "data")
+    (root / "data/objects/O/O-0219.yml").unlink()
+    source = root / "data/objects/KSW/KSW-0001.yml"
+    source.parent.mkdir()
+    for folder in ("relations", "publications"):
+        (root / "data" / folder / ".gitkeep").touch()
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+
+    def commit(record, message):
+        write_yaml(source, record)
+        git("add", "data")
+        git(
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "-qm",
+            message,
+        )
+        return git("rev-parse", "HEAD")
+
+    git("init", "-q")
+    old = before.objects[0].data
+    earlier = commit(old, "Before correction")
+    obj = current.objects[0].data
+    for data in (old, obj):
+        data["measurements"].append(dict(data["measurements"][0], id="m-002", input_x=19.82))
+        data["best_measurement"].update(mode="manual", measurement_id="m-002", reason="Correction")
+    migration_base = commit(old, "Accepted migration source")
+    monkeypatch.setattr(history, "_MIGRATION_BASE", migration_base)
+
+    def check(ref):
+        return history.check_history(ref, current, repo_root=root)
+
+    assert check(earlier) == ()
+    assert check("HEAD") == ()
+    obj["measurements"][0]["input_x"] += 1
+    assert check(earlier)[0].code == "HISTORY_MEASUREMENT_CHANGED"
+    obj["measurements"][0] = deepcopy(old["measurements"][0])
+    obj["measurements"].reverse()
+    assert check(earlier)[0].code == "HISTORY_ORDER_CHANGED"
+    obj["measurements"].reverse()
+    obj["name_local"] = "Substitution"
+    assert check(migration_base)[0].code == "HISTORY_OBJECT_DELETED"
