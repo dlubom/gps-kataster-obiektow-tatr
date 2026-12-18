@@ -63,7 +63,7 @@ GPX_GROUPS = (
 SHAPEFILE_ZIP_FILENAME = "best-measurements.shp.zip"
 METADATA_FILENAME = "metadata.json"
 RELEASE_METADATA_SCHEMA_VERSION = 1
-DATA_SCHEMA_VERSION = 1
+DATA_SCHEMA_VERSION = 2
 GPX_NS = "http://www.topografix.com/GPX/1/1"
 # XML 1.0 Char production. ElementTree escapes markup but accepts invalid characters.
 XML_INVALID_CHARACTERS = re.compile(r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")

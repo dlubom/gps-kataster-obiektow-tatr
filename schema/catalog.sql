@@ -13,7 +13,7 @@ CREATE DOMAIN nonempty_text AS text CHECK (length(btrim(VALUE)) > 0);
 CREATE DOMAIN finite_float AS double precision
   CHECK (VALUE > '-Infinity'::float8 AND VALUE < 'Infinity'::float8);
 CREATE DOMAIN nonnegative_float AS finite_float CHECK (VALUE >= 0);
-CREATE DOMAIN object_id AS text CHECK (VALUE ~ '^[A-Z]{2,3}-[0-9]{4,}$');
+CREATE DOMAIN object_id AS text CHECK (VALUE ~ '^O-([0-9]{4}|[1-9][0-9]{4,})$' AND VALUE <> 'O-0000');
 CREATE DOMAIN cave_id AS text CHECK (VALUE ~ '^C-[0-9]{4,}$');
 CREATE DOMAIN measurement_id AS text CHECK (VALUE ~ '^m-[0-9]{3,}$');
 CREATE TYPE bibliography_state AS ENUM ('known', 'unknown');
@@ -70,15 +70,14 @@ CREATE TABLE objects (
   assignment_fields_present text[] NOT NULL,
   assignment_mode selection_mode NOT NULL,
   assigned_from_measurement_id measurement_id NOT NULL,
-  assigned_prefix text NOT NULL CHECK (assigned_prefix ~ '^[A-Z]{2,3}$'),
+  assigned_prefix text CHECK (assigned_prefix ~ '^[A-Z]{2,3}$'),
   prefix_override_reason text,
   notes text,
   created_at iso_timestamp NOT NULL,
   created_by nonempty_text NOT NULL,
   updated_at iso_timestamp NOT NULL,
   updated_by nonempty_text NOT NULL,
-  CHECK (assignment_mode <> 'manual' OR NULLIF(btrim(prefix_override_reason),'') IS NOT NULL),
-  CHECK (split_part(id, '-', 1) = assigned_prefix)
+  CHECK (assignment_mode <> 'manual' OR NULLIF(btrim(prefix_override_reason),'') IS NOT NULL)
 );
 
 CREATE TABLE measurements (
@@ -332,10 +331,6 @@ CREATE VIEW v_geography_issues AS
 SELECT CASE WHEN area IS NULL THEN 'MEASUREMENT_OUTSIDE_PL_SK' ELSE 'MEASUREMENT_OUTSIDE_VALLEYS' END code,
   CASE WHEN area IS NULL THEN 'error' ELSE 'warning' END severity, object_id entity_id,id measurement_id,
   NULL::text detail FROM v_measurement_regions WHERE area IS DISTINCT FROM 'valley'
-UNION ALL
-SELECT 'OBJECT_PREFIX_MISMATCH','warning',b.object_id,b.id,r.prefix FROM v_best b
-JOIN v_measurement_regions r ON (r.object_id,r.id)=(b.object_id,b.id)
-WHERE r.prefix IS NOT NULL AND split_part(b.object_id,'-',1)<>r.prefix
 UNION ALL
 SELECT 'MEASUREMENT_DISTANCE_OUTLIER','warning',l.object_id,l.id,
   r.id || ': ' || round(ST_Distance(l.geom_1992,r.geom_1992)::numeric,1)::text || ' m'

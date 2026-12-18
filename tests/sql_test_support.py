@@ -94,9 +94,10 @@ def write_canonical_history_source(data_dir):
 
     from gps_kataster_obiektow_tatr.data_loader import load_yaml_dataset
 
+    (data_dir / "objects/KSW/KSW-0001.yml").unlink(missing_ok=True)
     initialize_source(data_dir)
     fixtures = Path(__file__).parent / "fixtures"
-    for kind, relative in (("object", "objects/KSW/KSW-0001.yml"), ("cave", "caves/C-0001.yml")):
+    for kind, relative in (("object", "objects/O/O-0001.yml"), ("cave", "caves/C-0001.yml")):
         path = data_dir / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes((fixtures / f"canonical-{kind}.yml").read_bytes())

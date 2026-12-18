@@ -52,7 +52,7 @@ def test_duplicate_local_measurement_id_blocks_exports_and_release(tmp_path, mod
     build_release_artifacts(**baseline, data_dir=data_dir, output_dir=output / "exports")
     before = {str(p.relative_to(output)): p.read_bytes() for p in output.rglob("*") if p.is_file()}
     assert len(before) == 13
-    source = data_dir / "objects/KSW/KSW-0001.yml"
+    source = data_dir / "objects/O/O-0001.yml"
     obj = yaml.safe_load(source.read_text())
     duplicate = deepcopy(obj["measurements"][1])
     duplicate["notes"] = "Second reading with ambiguous identity."
@@ -108,7 +108,7 @@ def test_dbf_notes_truncate_at_utf8_boundary(tmp_path, note):
     data_dir = tmp_path / "data"
     _write_sample_data(data_dir, notes=True)
     baseline = accept_source(data_dir)
-    path = data_dir / "objects/KSW/KSW-0001.yml"
+    path = data_dir / "objects/O/O-0001.yml"
     obj = yaml.safe_load(path.read_text())
     obj["measurements"][1]["notes"] = note
     _write_yaml(path, obj)
@@ -135,7 +135,7 @@ def test_survey_network_manual_point_survives_newer_tpn_in_database_and_exports(
     data = tmp_path / "data"
     _write_sample_data(data, notes=True)
     baseline = accept_source(data)
-    path = data / "objects/KSW/KSW-0001.yml"
+    path = data / "objects/O/O-0001.yml"
     obj = yaml.safe_load(path.read_text())
     obj["measurements"][0].update(
         source="inne",
@@ -184,7 +184,7 @@ def test_tpn_best_context_readable_in_all_full_text_exports(tmp_path):
     data = tmp_path / "data"
     _write_sample_data(data, notes=True)
     baseline = accept_source(data)
-    path = data / "objects/KSW/KSW-0001.yml"
+    path = data / "objects/O/O-0001.yml"
     obj = yaml.safe_load(path.read_text())
     note = "Ręczna uwaga.\nTPN WER_LOK: niepewna\nTPN UWAGI: Trzeba uściślić położenie"
     obj["measurements"][1]["notes"] = note
@@ -205,7 +205,7 @@ def test_tpn_best_context_readable_in_all_full_text_exports(tmp_path):
         conn = restored.connection
         assert (
             conn.execute(
-                "SELECT notes FROM measurements WHERE object_id='KSW-0001' AND id='m-002'"
+                "SELECT notes FROM measurements WHERE object_id='O-0001' AND id='m-002'"
             ).fetchone()["notes"]
             == note
         )
@@ -235,7 +235,7 @@ def test_exports_geojson_csv_gpx_and_shapefile_zip(tmp_path: Path) -> None:
     feature = geojson["features"][0]
     assert geojson["type"] == "FeatureCollection"
     assert feature["geometry"] == {"type": "Point", "coordinates": [KSW_LON, KSW_LAT]}
-    assert feature["properties"]["object_id"] == "KSW-0001"
+    assert feature["properties"]["object_id"] == "O-0001"
     assert feature["properties"]["measurement_id"] == "m-002"
     assert feature["properties"]["source"] == "TPN"
     assert feature["properties"]["nr_inwent"] == "T.E-08.75"
@@ -252,7 +252,7 @@ def test_exports_geojson_csv_gpx_and_shapefile_zip(tmp_path: Path) -> None:
 
     csv_rows = list(csv.DictReader(result.csv_path.open(encoding="utf-8", newline="")))
     assert len(csv_rows) == 1
-    assert csv_rows[0]["object_id"] == "KSW-0001"
+    assert csv_rows[0]["object_id"] == "O-0001"
     assert csv_rows[0]["measurement_id"] == "m-002"
     assert csv_rows[0]["lat"] == str(KSW_LAT)
     assert csv_rows[0]["lon"] == str(KSW_LON)
@@ -296,7 +296,7 @@ def test_exports_geojson_csv_gpx_and_shapefile_zip(tmp_path: Path) -> None:
 
     pl_1992 = wgs84_to_1992(lat=KSW_LAT, lon=KSW_LON)
     assert list(shape.points[0]) == pytest.approx([pl_1992.y_1992, pl_1992.x_1992], abs=0.005)
-    assert record["object_id"] == "KSW-0001"
+    assert record["object_id"] == "O-0001"
     assert record["meas_id"] == "m-002"
     assert record["nr_inwent"] == "T.E-08.75"
     assert record["pig_id"] == "1094"
@@ -310,10 +310,10 @@ def test_exports_geojson_csv_gpx_and_shapefile_zip(tmp_path: Path) -> None:
     ("name_local", "expected_label"),
     [
         ("Jaskinia Żółta — otwór <górny> & wschodni", "Jaskinia Żółta — otwór <górny> & wschodni"),
-        (None, "KSW-0001"),
-        ("", "KSW-0001"),
-        (" \t\n ", "KSW-0001"),
-        ("missing", "KSW-0001"),
+        (None, "O-0001"),
+        ("", "O-0001"),
+        (" \t\n ", "O-0001"),
+        ("missing", "O-0001"),
     ],
 )
 def test_gpx_labels_use_local_names_and_preserve_object_ids(
@@ -327,7 +327,7 @@ def test_gpx_labels_use_local_names_and_preserve_object_ids(
         object_data.pop("name_local")
     else:
         object_data["name_local"] = name_local
-    _write_yaml(data_dir / "objects/KSW/KSW-0001.yml", object_data)
+    _write_yaml(data_dir / "objects/O/O-0001.yml", object_data)
 
     result = export_best_measurements(
         **baseline, data_dir=data_dir, output_dir=tmp_path / "exports"
@@ -338,7 +338,7 @@ def test_gpx_labels_use_local_names_and_preserve_object_ids(
     assert waypoint is not None
     assert waypoint.findtext(ns + "name") == expected_label
     description = waypoint.findtext(ns + "desc") or ""
-    assert "object KSW-0001" in description
+    assert "object O-0001" in description
     assert "measurement m-002" in description
     assert "TPN measurement note." in description
 
@@ -349,7 +349,7 @@ def test_gpx_replaces_invalid_xml_characters_without_changing_csv(tmp_path: Path
     cave = _valid_cave()
     object_data = _valid_object()
     object_data["name_local"] = "Żółta\x1f<otwór>"
-    _write_yaml(data_dir / "objects" / "KSW" / "KSW-0001.yml", object_data)
+    _write_yaml(data_dir / "objects" / "O" / "O-0001.yml", object_data)
     source_ref = "KKTJ 2026-07\fPDF 03, s. 1, lp. 7\v&\tźródło"
     cave.update(length_m=160, morphometry_source_ref=source_ref)
     _write_yaml(data_dir / "caves" / "C-0001.yml", cave)
@@ -378,7 +378,7 @@ def test_export_writes_metadata_snapshot(tmp_path: Path) -> None:
     object_data = _valid_object(notes=True)
     object_data.pop("cave_id")
     object_data.pop("membership_ordinal")
-    _write_yaml(data_dir / "objects" / "KSW" / "KSW-0001.yml", object_data)
+    _write_yaml(data_dir / "objects" / "O" / "O-0001.yml", object_data)
     cave_data = _valid_cave(notes=True)
     _write_yaml(data_dir / "caves" / "C-0001.yml", cave_data)
     baseline = accept_source(data_dir)
@@ -392,7 +392,7 @@ def test_export_writes_metadata_snapshot(tmp_path: Path) -> None:
 
     expected_metadata = {
         "metadata_schema_version": 1,
-        "data_schema_version": 1,
+        "data_schema_version": 2,
         "generated_at": GENERATED_AT,
         "counts": {
             "objects": 1,
@@ -444,7 +444,7 @@ def test_export_rejects_invalid_yaml(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
     _write_sample_data(data_dir, notes=True)
     baseline = accept_source(data_dir)
-    object_path = data_dir / "objects" / "KSW" / "KSW-0001.yml"
+    object_path = data_dir / "objects" / "O" / "O-0001.yml"
     object_data = yaml.safe_load(object_path.read_text(encoding="utf-8"))
     object_data["best_measurement"].update(
         mode="manual", measurement_id="m-999", reason="Invalid manual selection"

@@ -26,7 +26,7 @@ def canonical(tmp_path, make_data_dir):
     obj = yaml.safe_load((fixtures / "canonical-object.yml").read_text())
     obj["membership_ordinal"] = 7
     cave = yaml.safe_load((fixtures / "canonical-cave.yml").read_text())
-    directory = tmp_path / "objects/KSW"
+    directory = tmp_path / "objects/O"
     directory.mkdir()
     (directory / f"{obj['id']}.yml").write_text(yaml.safe_dump(obj, sort_keys=False))
     (tmp_path / "caves/C-0001.yml").write_text(yaml.safe_dump(cave, sort_keys=False))
@@ -42,7 +42,7 @@ def test_canonical_membership_has_one_authority(canonical):
 
 def test_read_projection_cannot_override_explicit_membership_order(canonical):
     dataset = load_yaml_dataset(canonical)
-    dataset.caves[0].data["object_ids"] = ["KSW-0001"]  # read-model-only mutation
+    dataset.caves[0].data["object_ids"] = ["O-0001"]  # read-model-only mutation
     rows, _ = _catalog_rows(dataset)
     obj = next(values for _, table, values in rows if table == "objects")
     assert obj["membership_ordinal"] == 7
@@ -50,10 +50,10 @@ def test_read_projection_cannot_override_explicit_membership_order(canonical):
 
 @pytest.mark.parametrize("field", ["object_ids", "derived_coordinates", "auto_measurement_id"])
 def test_canonical_input_rejects_computed_source_fields(canonical, field):
-    path = canonical / ("caves/C-0001.yml" if field == "object_ids" else "objects/KSW/KSW-0001.yml")
+    path = canonical / ("caves/C-0001.yml" if field == "object_ids" else "objects/O/O-0001.yml")
     data = yaml.safe_load(path.read_text())
     if field == "object_ids":
-        data[field] = ["KSW-0001"]
+        data[field] = ["O-0001"]
     elif field == "derived_coordinates":
         data["measurements"][0]["x_1992"] = 1.0
     else:

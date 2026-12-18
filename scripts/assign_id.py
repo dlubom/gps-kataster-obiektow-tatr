@@ -38,10 +38,9 @@ class PrefixResolverLike(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class IdProposal:
-    """Proposed durable object ID with the spatial resolution that produced it."""
+    """Proposed durable object ID and independent spatial resolution."""
 
     object_id: str
-    prefix: str
     next_number: int
     resolution: PrefixResolution
 
@@ -57,17 +56,9 @@ class IdAssignmentError(ValueError):
         super().__init__(message)
 
 
-def next_object_id(prefix: str, *, objects_dir: Path = DEFAULT_OBJECTS_DIR) -> str:
-    """Return the next ID under ``data/objects/{PREFIX}/``."""
-
-    next_number = next_object_number(prefix, objects_dir=objects_dir)
-    return format_id(prefix, next_number)
-
-
-def next_object_number(prefix: str, *, objects_dir: Path = DEFAULT_OBJECTS_DIR) -> int:
-    """Return one greater than the highest existing object number for a prefix."""
-
-    return IdSequence(prefix, existing_ids=file_ids(objects_dir / prefix)).next_number()
+def next_object_number(*, objects_dir: Path = DEFAULT_OBJECTS_DIR) -> int:
+    """One sequence for all objects, independent of coordinates."""
+    return IdSequence("O", existing_ids=file_ids(objects_dir / "O")).next_number()
 
 
 def propose_id(
@@ -84,10 +75,9 @@ def propose_id(
     if resolution.prefix is None:
         raise IdAssignmentError(resolution)
 
-    next_number = next_object_number(resolution.prefix, objects_dir=objects_dir)
+    next_number = next_object_number(objects_dir=objects_dir)
     return IdProposal(
-        object_id=format_id(resolution.prefix, next_number),
-        prefix=resolution.prefix,
+        object_id=format_id("O", next_number),
         next_number=next_number,
         resolution=resolution,
     )
@@ -99,7 +89,7 @@ def format_proposal(proposal: IdProposal) -> str:
     resolution = proposal.resolution
     lines = [
         f"proposed_id: {proposal.object_id}",
-        f"prefix: {proposal.prefix}",
+        f"sector_code: {resolution.prefix}",
         f"next_number: {proposal.next_number}",
         f"status: {resolution.status.value}",
         f"area: {resolution.area.value}",

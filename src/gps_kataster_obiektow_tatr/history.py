@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import hashlib
 import io
 import json
 import math
@@ -40,6 +42,50 @@ def _source(m):
     return geometry, m.get("elevation_m"), m.get("elevation_datum")
 
 
+def _migration_targets(baseline, dataset):
+    """Align the approved keys once. Subsequent O IDs have no aliases in history."""
+    before = {r.data["id"]: r.data for r in baseline.objects}
+    if all(key.startswith("O-") for key in before):
+        return {}
+    content = (REPO_ROOT / "config/object-id-migration.csv").read_bytes()
+    if hashlib.sha256(content).hexdigest() != (
+        "9c78be95066ca151e51af6d934f4193f90a524529e1fd3d7dcd80650e096a280"
+    ):
+        raise ValueError("Unexpected object ID migration registry")
+    after = {r.data["id"]: r.data for r in dataset.objects}
+    targets = {}
+    for row in csv.DictReader(content.decode("ascii").splitlines()):
+        old, new = row["old_object_id"], row["new_object_id"]
+        if old in before and old not in after and new in after and new not in before:
+            source = before[old]
+            # Pre-PostGIS baselines have a different source shape. SQL still checks
+            # their native positions, heights and measurement order.
+            if "x_1992" in source["measurements"][0] or _unchanged(source, after[new]):
+                targets[old] = new
+    return targets
+
+
+def _unchanged(source, target):
+    """Only the key can change. Strip the read model's derived fields."""
+    expected = dict(source, id=target["id"])
+    current = dict(target)
+    if "computed_best_measurement_id" in current:
+        expected.setdefault("bibliography_status", "unknown")
+        current.pop("computed_best_measurement_id")
+        if current["best_measurement"]["mode"] == "auto":
+            current["best_measurement"] = dict(current["best_measurement"])
+            current["best_measurement"].pop("measurement_id")
+        current["measurements"] = [
+            {k: v for k, v in m.items() if k not in ("lat", "lon", "x_1992", "y_1992")}
+            for m in current["measurements"]
+        ]
+        expected["measurements"] = [dict(m) for m in source["measurements"]]
+        for m in expected["measurements"]:
+            if "input_srid" not in m:
+                m.update(input_srid=4326, input_x=m.pop("lon"), input_y=m.pop("lat"))
+    return current == expected
+
+
 def compare_history(baseline: LoadedDataset, dataset: LoadedDataset, *, connection=None):
     """SQL protects source values and append-only order; Git extraction stays read-only."""
     if connection is None:
@@ -48,11 +94,11 @@ def compare_history(baseline: LoadedDataset, dataset: LoadedDataset, *, connecti
         with _server() as (dsn, _), psycopg.connect(dsn, row_factory=dict_row) as owned:
             return compare_history(baseline, dataset, connection=owned)
 
-    def payload(source):
+    def payload(source, remap):
         return Jsonb(
             [
                 {
-                    "id": r.data["id"],
+                    "id": remap.get(r.data["id"], r.data["id"]),
                     "path": str(r.path),
                     "measurements": [
                         {"id": m["id"], "source": _source(m)} for m in r.data["measurements"]
@@ -64,7 +110,7 @@ def compare_history(baseline: LoadedDataset, dataset: LoadedDataset, *, connecti
 
     rows = connection.execute(
         (REPO_ROOT / "schema/history.sql").read_text(encoding="utf-8"),
-        (payload(baseline), payload(dataset)),
+        (payload(baseline, _migration_targets(baseline, dataset)), payload(dataset, {})),
     ).fetchall()
     return tuple(
         ValidationIssue(
@@ -84,7 +130,7 @@ def _validate_history_objects(dataset: LoadedDataset) -> LoadedDataset:
     for record in dataset.objects:
         obj = record.data
         oid = obj.get("id")
-        if not isinstance(oid, str) or not re.fullmatch(r"[A-Z]{2,3}-[0-9]{4,}", oid):
+        if not isinstance(oid, str) or not re.fullmatch(r"(?:O|[A-Z]{2,3})-[0-9]{4,}", oid):
             raise ValueError("Invalid baseline object identity")
         if oid in object_ids or record.path.stem != oid:
             raise ValueError("Ambiguous baseline object identity")

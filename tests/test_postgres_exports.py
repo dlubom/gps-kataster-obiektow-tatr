@@ -86,7 +86,7 @@ def test_manual_best_differs_from_sql_proposal_in_every_full_export(tmp_path):
     data, baseline = source(tmp_path)
     import yaml
 
-    path = data / "objects/KSW/KSW-0001.yml"
+    path = data / "objects/O/O-0001.yml"
     obj = yaml.safe_load(path.read_text())
     obj["best_measurement"].update(
         mode="manual", measurement_id="m-001", reason="Keep the older PIG point"
@@ -147,7 +147,7 @@ def test_native_invalid_sql_preserves_existing_outputs(tmp_path, damage):
     data, baseline = source(tmp_path)
     import yaml
 
-    path = data / "objects/KSW/KSW-0001.yml"
+    path = data / "objects/O/O-0001.yml"
     obj = yaml.safe_load(path.read_text())
     if damage == "missing-manual":
         obj["best_measurement"].update(

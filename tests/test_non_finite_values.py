@@ -35,7 +35,7 @@ BAD_VALUES = [float("nan"), float("inf"), float("-inf")]
 @pytest.fixture
 def canonical_finite_dataset(tmp_path):
     data = write_sample_data(tmp_path / "data")
-    path = data / "objects/KSW/KSW-0001.yml"
+    path = data / "objects/O/O-0001.yml"
     obj = yaml.safe_load(path.read_text())
     obj["measurements"] = obj["measurements"][:1]
     path.write_text(yaml.safe_dump(obj))

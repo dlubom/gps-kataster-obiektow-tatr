@@ -199,7 +199,7 @@ def test_database_rejects_non_finite_values_without_python_preflight(
 
 def test_yaml_filename_cannot_own_another_entity(tmp_path, records):
     root = snapshot(tmp_path, records)
-    (root / "objects/KSW-0001.yml").rename(root / "objects/KSW-0002.yml")
+    (root / "objects/O-0001.yml").rename(root / "objects/O-0002.yml")
     with pytest.raises(CatalogLoadError, match="filename"), open_catalog(root):
         pass
 
@@ -219,7 +219,7 @@ def test_storage_marker_cannot_fall_back_to_yaml(tmp_path):
     for directory in ("objects", "caves", "relations"):
         (tmp_path / directory).mkdir()
     (tmp_path / "catalog.json").write_text('{"format":"postgresql-inserts","schema_version":2}')
-    (tmp_path / "objects/legacy.yml").write_text("id: KSW-0001\n")
+    (tmp_path / "objects/legacy.yml").write_text("id: O-0001\n")
     with pytest.raises(CatalogLoadError, match="Unsupported catalogue storage format"):
         read_catalog_projection(tmp_path)
 
@@ -388,10 +388,10 @@ def test_measurement_citation_attachment_relation_and_literal_notes_roundtrip(tm
     ]
     obj["notes"] = "Quotes ' ; -- comment-like \\ text\nSecond line."
     second = deepcopy(obj)
-    second["id"] = "KSW-0002"
+    second["id"] = "O-0002"
     second["membership_ordinal"] = 2
     root = snapshot(tmp_path / "first", records)
-    (root / "objects/KSW-0002.yml").write_text(yaml.safe_dump(second))
+    (root / "objects/O-0002.yml").write_text(yaml.safe_dump(second))
     publication = {
         "id": "pub",
         "citation": "Author, Title, 2026",
@@ -438,7 +438,7 @@ def test_default_catalog_missing_marker_cannot_be_downgraded_to_legacy(tmp_path,
 
 def test_membership_is_derived_from_object_fk(tmp_path, records):
     with open_catalog(snapshot(tmp_path, records)) as catalog:
-        assert catalog.dataset().caves[0].data["object_ids"] == ["KSW-0001"]
+        assert catalog.dataset().caves[0].data["object_ids"] == ["O-0001"]
         assert (
             catalog.connection.execute(
                 "SELECT relkind FROM pg_class WHERE oid='catalog.cave_members'::regclass"
@@ -499,7 +499,7 @@ def test_catalog_binds_explicit_reference_root_and_attachment_paths(tmp_path, re
         snapshot(tmp_path / "catalog", records), reference_root=root, validate=False
     ) as catalog:
         issues = catalog.issues()
-        assert any(i.code == "OBJECT_PREFIX_MISMATCH" and "ZZZ" in i.description for i in issues)
+        assert catalog.dataset().measurement_regions[0][2] == "ZZZ"
         assert not any(i.code == "ATTACHMENT_PATH_MISSING" for i in issues)
 
 
@@ -525,7 +525,7 @@ def test_catalog_reports_incomplete_best_and_attachments_in_postgis(tmp_path, re
         )
     ]
     root = snapshot(tmp_path / "catalog", records)
-    path = root / "objects/KSW-0001.yml"
+    path = root / "objects/O-0001.yml"
     from gps_kataster_obiektow_tatr.postgres import _open_rows, _read_snapshots
 
     rows, paths = _read_snapshots(root)
@@ -649,26 +649,23 @@ def test_catalog_geography_uses_polygon_coverage_and_priority(
     )
     template, cave = records
     (root / "caves/C-0001.yml").write_text(yaml.safe_dump(cave))
-    paths, expected_regions, expected_issues = {}, [], []
+    expected_regions, expected_issues = [], []
     for index, (x, y, prefix, code) in enumerate(cases, 1):
         obj = deepcopy(template)
-        obj["id"] = f"KSW-{index:04d}"
+        obj["id"] = f"O-{index:04d}"
         obj["membership_ordinal"] = index
         measurement = obj["measurements"][0]
         measurement.pop("lat")
         measurement.pop("lon")
         measurement.update(input_srid=2180, input_x=x, input_y=y)
-        path = root / "objects/KSW" / f"{obj['id']}.yml"
+        path = root / "objects/O" / f"{obj['id']}.yml"
         path.parent.mkdir(exist_ok=True)
         path.write_text(yaml.safe_dump(obj))
-        paths[obj["id"]] = path
         name = {"MTW": "first", "KSW": "second"}.get(prefix)
         expected_regions.append((obj["id"], "m-001", prefix, name))
         if code:
             severity = "error" if code == "MEASUREMENT_OUTSIDE_PL_SK" else "warning"
             expected_issues.append((code, severity, path))
-        if prefix not in (None, "KSW"):
-            expected_issues.append(("OBJECT_PREFIX_MISMATCH", "warning", path))
 
     with open_catalog(root, validate=False, reference_root=reference) as catalog:
         assert catalog.dataset().measurement_regions == tuple(expected_regions)
@@ -677,15 +674,10 @@ def test_catalog_geography_uses_polygon_coverage_and_priority(
     assert sorted((i.code, i.severity, i.path) for i in geography) == sorted(expected_issues)
     for issue in geography:
         assert f"{issue.path.stem}/m-001:" in issue.description
-        if issue.code == "OBJECT_PREFIX_MISMATCH":
-            prefix = next(p for oid, _, p, _ in expected_regions if paths[oid] == issue.path)
-            assert issue.description.endswith(f"OBJECT_PREFIX_MISMATCH {prefix}")
 
 
 @pytest.mark.parametrize("mode", ["manual", "auto"])
-def test_catalog_prefix_mismatch_follows_selected_best_not_assignment_or_auto(
-    tmp_path, records, mode
-):
+def test_sector_change_never_invalidates_neutral_id(tmp_path, records, mode):
     from gps_kataster_obiektow_tatr.validator import validate_catalog
 
     obj, _ = records
@@ -714,12 +706,7 @@ def test_catalog_prefix_mismatch_follows_selected_best_not_assignment_or_auto(
             "m-001" if mode == "manual" else "m-002"
         )
         issues = validate_catalog(catalog)
-    mismatch = [i for i in issues if i.code == "OBJECT_PREFIX_MISMATCH"]
-    assert [(i.severity, i.path, i.description) for i in mismatch] == (
-        [("warning", root / "objects/KSW-0001.yml", "KSW-0001/m-001: OBJECT_PREFIX_MISMATCH MTW")]
-        if mode == "manual"
-        else []
-    )
+    assert not any(i.code == "OBJECT_PREFIX_MISMATCH" for i in issues)
 
 
 @pytest.mark.parametrize("distance", [99, 100, 100.1])
@@ -744,16 +731,33 @@ def test_catalog_distance_outlier_threshold_and_non_best_outside_countries(
         root, validate=False, reference_root=spatial_reference(tmp_path / "reference")
     ) as catalog:
         issues = validate_catalog(catalog)
-    path = root / "objects/KSW-0001.yml"
+    path = root / "objects/O-0001.yml"
     outside = [i for i in issues if i.code.startswith("MEASUREMENT_OUTSIDE")]
     assert [(i.code, i.severity, i.path) for i in outside] == [
         ("MEASUREMENT_OUTSIDE_PL_SK", "error", path)
     ]
-    assert "KSW-0001/m-002:" in outside[0].description
+    assert "O-0001/m-002:" in outside[0].description
     assert not any(i.code == "OBJECT_PREFIX_MISMATCH" for i in issues)
     outliers = [i for i in issues if i.code == "MEASUREMENT_DISTANCE_OUTLIER"]
     assert [(i.severity, i.path, i.description) for i in outliers] == (
-        [("warning", path, "KSW-0001/m-001: MEASUREMENT_DISTANCE_OUTLIER m-002: 100.1 m")]
+        [("warning", path, "O-0001/m-001: MEASUREMENT_DISTANCE_OUTLIER m-002: 100.1 m")]
         if distance > 100
         else []
     )
+
+
+@pytest.mark.parametrize("old_id", ["KSW-0001", "PL-0001", "O-0000", "O-01", "O-00001"])
+def test_active_catalog_rejects_noncanonical_object_ids(tmp_path, records, old_id):
+    records[0]["id"] = old_id
+    with pytest.raises(CatalogLoadError), open_catalog(snapshot(tmp_path, records)):
+        pass
+
+
+def test_new_object_needs_no_geographic_prefix(tmp_path, records):
+    obj = records[0]
+    del obj["id_assignment"]["assigned_prefix"]
+    obj["id"] = "O-10000"
+    with open_catalog(snapshot(tmp_path, records)) as catalog:
+        current = catalog.dataset().objects[0].data
+        assert current["id"] == "O-10000"
+        assert "assigned_prefix" not in current["id_assignment"]

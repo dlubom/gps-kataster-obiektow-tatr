@@ -233,6 +233,8 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
             ),
             "relations": _json([{"notes": None, **r} for r in relations.get(oid, [])]),
             "id_assignment_method": obj["id_assignment"]["method"],
+            "assigned_prefix": None,
+            "prefix_override_reason": None,
             **{k: v for k, v in obj["id_assignment"].items() if k != "method"},
             "best_mode": choice["mode"],
             "best_measurement_id": best_id,

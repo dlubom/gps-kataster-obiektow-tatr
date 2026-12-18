@@ -39,7 +39,7 @@ CASES = [
 )
 def test_invalid_source_reaches_public_entrypoint(tmp_path, damage, token, code, entry):
     data, baseline = source(tmp_path)
-    object_path = data / "objects/KSW/KSW-0001.yml"
+    object_path = data / "objects/O/O-0001.yml"
     path = object_path
     obj = yaml.safe_load(object_path.read_text())
     if damage == "yaml":

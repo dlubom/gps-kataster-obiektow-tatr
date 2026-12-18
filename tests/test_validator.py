@@ -40,7 +40,7 @@ def test_unhashable_pig_reference_type_reports_schema_error(tmp_path):
 def test_duplicate_measurements_block_validation_and_release(tmp_path, replacement):
     data_dir = tmp_path / "data"
     write_sample_data(data_dir)
-    path = data_dir / "objects/KSW/KSW-0001.yml"
+    path = data_dir / "objects/O/O-0001.yml"
     obj = yaml.safe_load(path.read_text())
     obj["measurements"] = obj["measurements"][:1]
     older = deepcopy(obj["measurements"][0])
@@ -48,7 +48,7 @@ def test_duplicate_measurements_block_validation_and_release(tmp_path, replaceme
     obj["measurements"].append(older)
     _write_yaml(path, obj)
     baseline = accept_source(data_dir)
-    path = data_dir / "objects" / "KSW" / "KSW-0001.yml"
+    path = data_dir / "objects" / "O" / "O-0001.yml"
     output = tmp_path / "output"
     kwargs = {
         "data_dir": data_dir,
@@ -98,7 +98,7 @@ def test_reports_error_for_duplicate_object_id(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
     object_data = _valid_object()
     _write_object(data_dir, object_data)
-    _write_yaml(data_dir / "objects" / "KSW" / "KSW-0001-copy.yml", object_data)
+    _write_yaml(data_dir / "objects" / "O" / "O-0001-copy.yml", object_data)
 
     issues = validate_data_dir(data_dir)
 
@@ -132,7 +132,7 @@ def test_duplicate_local_measurement_id_is_an_error(tmp_path, mode, variant):
         }
     ]
     _write_object(data_dir, obj)
-    path = data_dir / "objects/KSW/KSW-0001.yml"
+    path = data_dir / "objects/O/O-0001.yml"
     before = path.read_bytes()
 
     issues = validate_data_dir(data_dir)
@@ -141,7 +141,7 @@ def test_duplicate_local_measurement_id_is_an_error(tmp_path, mode, variant):
     assert len(collisions) == 1
     assert collisions[0].severity == ValidationSeverity.ERROR
     assert collisions[0].path == path
-    assert "KSW-0001" in collisions[0].description
+    assert "O-0001" in collisions[0].description
     assert duplicate["id"] in collisions[0].description
     assert path.read_bytes() == before
 
@@ -153,9 +153,9 @@ def test_measurement_identity_is_local_and_preserves_history_order(tmp_path):
     obj["measurements"] = [older, obj["measurements"][0]]
     _write_object(data_dir, obj)
     other = deepcopy(obj)
-    other["id"] = "KSW-0002"
+    other["id"] = "O-0002"
     other["membership_ordinal"] = 2
-    _write_yaml(data_dir / "objects/KSW/KSW-0002.yml", other)
+    _write_yaml(data_dir / "objects/O/O-0002.yml", other)
     cave = _valid_cave()
     _write_yaml(data_dir / "caves/C-0001.yml", cave)
 
@@ -357,7 +357,7 @@ def _valid_object() -> dict[str, Any]:
     measurement = _valid_measurement()
     return {
         "schema_version": 1,
-        "id": "KSW-0001",
+        "id": "O-0001",
         "category": "jaskinia_otwor",
         "name_local": "Jaskinia testowa - otwor glowny",
         "cave_id": "C-0001",
@@ -435,7 +435,7 @@ def _measurement_variant(
     return measurement
 
 
-def _valid_cave(object_id: str = "KSW-0001") -> dict[str, Any]:
+def _valid_cave(object_id: str = "O-0001") -> dict[str, Any]:
     return {
         "schema_version": 1,
         "id": "C-0001",

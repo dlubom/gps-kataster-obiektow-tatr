@@ -1,0 +1,108 @@
+schema_version: 1
+id: O-0419
+category: jaskinia_otwor
+name_local: Jaskinia Czarna
+cave_id: C-0699
+membership_ordinal: 1
+id_assignment:
+  method: auto
+  assigned_from_measurement_id: m-001
+  assigned_prefix: KSW
+  prefix_override_reason: null
+external_refs:
+- system: TPN
+  ref_type: source_globalid
+  external_id: '{51B5C393-762B-4F82-AE55-2B3AECD95035}'
+  scope: object
+  notes: TPN GLOBALID belongs to the object/source feature.
+measurements:
+- id: m-001
+  input_srid: 4326
+  input_x: 19.8703713
+  input_y: 49.24438517
+  elevation_m: 1326.0
+  elevation_datum: unknown
+  elevation_source: source_record
+  horizontal_accuracy_m: null
+  vertical_accuracy_m: null
+  source: PIG
+  source_ref: PIG:1445
+  observed_date: '2013-12-31'
+  source_date: '2013-12-31'
+  method: source_record
+  device: null
+  tags:
+  - pig
+  verification_status: nieweryfikowany
+  verified_by: null
+  verified_at: null
+  notes: 'PIG source-record measurement imported after operator review; not field-verified.
+    Source: https://jaskiniepolski.pgi.gov.pl/Details/Information/1445'
+  created_at: '2026-05-16T10:22:49Z'
+  created_by: importer:pig
+- id: m-002
+  input_srid: 4326
+  input_x: 19.87037130431677
+  input_y: 49.24438516916111
+  elevation_m: 1315.425766
+  elevation_datum: unknown
+  elevation_source: source_record
+  horizontal_accuracy_m: null
+  vertical_accuracy_m: null
+  source: TPN
+  source_ref: TPN:{51B5C393-762B-4F82-AE55-2B3AECD95035}
+  observed_date: '2024-07-30'
+  source_date: '2024-07-30'
+  method: source_record
+  device: null
+  tags:
+  - tpn
+  verification_status: nieweryfikowany
+  verified_by: null
+  verified_at: null
+  notes: 'TPN source-record measurement imported after operator review; not field-verified.
+
+    TPN UWAGI: dł za Nowakiem'
+  created_at: '2026-05-16T10:22:52Z'
+  created_by: importer:tpn
+- id: m-003
+  input_srid: 4326
+  input_x: 19.8705053667
+  input_y: 49.2444121431
+  elevation_m: 1323.42
+  elevation_datum: Kronstadt86
+  elevation_source: dem
+  horizontal_accuracy_m: null
+  vertical_accuracy_m: null
+  source: wlasne
+  source_ref: wrogeo.pl:lidar-gnss:2026-05-09:Czarna:M:otwor1
+  observed_date: '2026-05-09'
+  source_date: '2026-05-09'
+  method: ustalenie
+  device: cloud.wrogeo.pl
+  tags:
+  - lidar
+  - gnss_anchor
+  verification_status: zweryfikowany
+  verified_by: dl
+  verified_at: '2026-05-16T19:30:00Z'
+  notes: 'Dariusz Lubomski odczytał punkt z https://cloud.wrogeo.pl/: LIDAR zakotwiczony
+    GNSS, PL-1992 EPSG:2180 plus PL-KRON86-NH. Wejście z odczytu Czarna:M:otwor1,
+    przeliczone do WGS84 przez cs2cs.'
+  created_at: '2026-05-16T19:30:00Z'
+  created_by: dl
+best_measurement:
+  mode: manual
+  measurement_id: m-003
+  reason: Operator retains the reviewed GNSS-anchored LIDAR point for the main opening;
+    future TPN records must not replace this selection automatically.
+  updated_at: '2026-10-23T13:20:59Z'
+  updated_by: dl
+attachments: []
+bibliography_status: unknown
+notes: Imported from PIG source record after operator review. GNSS+LIDAR review 2026-05-09/2026-05-16
+  added the main-opening Wrogeo-derived point.
+created_at: '2026-05-16T10:22:49Z'
+created_by: importer:pig
+updated_at: '2026-10-23T13:20:59Z'
+updated_by: dl

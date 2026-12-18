@@ -57,7 +57,7 @@ def test_scalar_types_cannot_be_coerced(source, location, field, value):
     save(source)
     with pytest.raises(CatalogLoadError, match=field) as caught:
         _read_snapshots(root)
-    assert caught.value.path == root / "objects/KSW-0001.yml"
+    assert caught.value.path == root / "objects/O-0001.yml"
 
 
 @pytest.mark.parametrize(
@@ -79,7 +79,7 @@ def test_malformed_children_have_controlled_file_diagnostics(source, field, valu
     save(source)
     with pytest.raises(CatalogLoadError, match=field) as caught:
         _read_snapshots(root)
-    assert caught.value.path == root / "objects/KSW-0001.yml"
+    assert caught.value.path == root / "objects/O-0001.yml"
 
 
 @pytest.mark.parametrize("owner", ["object", "cave", "publication"])
