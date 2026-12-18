@@ -8,10 +8,12 @@ wersjonowanie od `v1.0.0` stosuje [Semantic Versioning](https://semver.org/).
 
 ## [Niewydane]
 
+## [v3.0.0] - 2026-12-18
+
 ### Zmieniono
 
-- Obiekty mają teraz trwałe ID `O-0001` niezależne od sektora. Przy łączeniu
-  danych z wersją 2.1.3 użyj [tabeli 1034 przypisań](config/object-id-migration.csv).
+- Obiekty mają teraz stałe ID od `O-0001` do `O-1034`, niezależne od sektora. Przy łączeniu
+  danych z wersją 2.1.3 użyj [tabeli 1034 przypisań](https://github.com/dlubom/gps-kataster-obiektow-tatr/blob/v3.0.0/config/object-id-migration.csv).
   Zachowano ID jaskiń, pomiary, ich kolejność, źródła i wybór Best.
   Publiczny `data_schema_version` wynosi 2. Nowe obiekty nie wymagają
   historycznego prefiksu. Kontrola historii chroni dawny kod i odrzuca
