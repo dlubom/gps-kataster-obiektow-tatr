@@ -339,8 +339,8 @@ Do filtrowania punktów w GIS używaj dwóch ostatnich pól tekstowych obu warst
 `sector_code` zawiera kod (np. `KSW`), a `sector_name` nazwę (np. „Dolina
 Kościeliska - Wschód”). Poza dolinami pola przyjmują wartości `PL` – „Polska
 poza sektorami” lub `SK` – „Słowacja poza sektorami”. Sektor wynika z położenia
-danego pomiaru w PostGIS. Może się różnić między pomiarami tego samego obiektu
-i od prefiksu trwałego ID. Warstwa `best` podaje sektor wybranego pomiaru,
+danego pomiaru w PostGIS. Może się różnić między pomiarami tego samego obiektu.
+ID `O-…` pozostaje stałe. Warstwa `best` podaje sektor wybranego pomiaru,
 także przy wyborze ręcznym. [Przykład grupowania](operations.md#odczyt-katalogu-z-geopackage).
 
 Podczas buildu GeoPackage jest ponownie odczytywany. Sprawdzane są deklaracje

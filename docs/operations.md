@@ -173,11 +173,11 @@ SELECT o.object_id, c.cave_id, c.name AS cave_name,
 FROM objects AS o
 LEFT JOIN caves AS c ON c.cave_id = o.cave_id
 LEFT JOIN caves AS s ON s.cave_id = c.system_cave_id
-WHERE o.object_id = 'MLZ-0068';
+WHERE o.object_id = 'O-0745';
 SQL
 ```
 
-Wynik dla tego obiektu to `MLZ-0068 → C-0648 → C-0295`. W QGIS obie tabele
+Wynik dla tego obiektu to `O-0745 → C-0648 → C-0295`. W QGIS obie tabele
 otwierają się jako atrybuty bez geometrii. Do porównania z CSV użyj plików
 z tej samej paczki. Klucze `object_id`, `measurement_id` identyfikują
 wiersz Best. Przed podmianą paczki builder odczytuje tabele i warstwy
