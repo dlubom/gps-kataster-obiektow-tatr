@@ -86,7 +86,7 @@ def test_manual_best_differs_from_sql_proposal_in_every_full_export(tmp_path):
     data, baseline = source(tmp_path)
     import yaml
 
-    path = data / "objects/KSW/KSW-0001.yml"
+    path = data / "objects/O/O-0001.yml"
     obj = yaml.safe_load(path.read_text())
     obj["best_measurement"].update(
         mode="manual", measurement_id="m-001", reason="Keep the older PIG point"
@@ -96,6 +96,12 @@ def test_manual_best_differs_from_sql_proposal_in_every_full_export(tmp_path):
     with result.export_result.csv_path.open() as stream:
         row = next(csv.DictReader(stream))
         assert (row["measurement_id"], row["computed_best_measurement_id"]) == ("m-001", "m-002")
+    sector_fields = {"sector_code", "sector_name"}
+    assert sector_fields.isdisjoint(row)
+    geojson = json.loads(result.export_result.geojson_path.read_text())
+    assert sector_fields.isdisjoint(geojson["features"][0]["properties"])
+    for path in (result.export_result.gpx_path, *result.export_result.grouped_gpx_paths):
+        assert "sector" not in path.read_text().lower()
     with sqlite3.connect(result.geopackage_path) as db:
         assert db.execute(
             "SELECT measurement_id,computed_best_measurement_id FROM best"
@@ -105,6 +111,10 @@ def test_manual_best_differs_from_sql_proposal_in_every_full_export(tmp_path):
         ).fetchall() == [("m-001", "Tak"), ("m-002", "Nie")]
     book = load_workbook(result.excel_path)
     try:
+        for sheet in ("Best", "Full"):
+            assert not any(
+                str(cell.value).lower().startswith(("sector", "sektor")) for cell in book[sheet][6]
+            )
         assert _excel_records(book["Best"])[0]["ID pomiaru"] == "m-001"
         rows = _excel_records(book["Full"])
         assert [r["Wybrany do eksportu"] for r in rows] == ["Tak", "Nie"]
@@ -115,6 +125,10 @@ def test_manual_best_differs_from_sql_proposal_in_every_full_export(tmp_path):
     assert statistics["selected_points"]["by_source"] == {"PIG": 1}
     assert statistics["measurement_history"]["by_source"] == {"PIG": 1, "TPN": 1}
     with restore_dump(result.dump_path) as restored:
+        assert not restored.connection.execute(
+            "SELECT 1 FROM information_schema.columns WHERE table_schema='catalog' "
+            "AND column_name IN ('sector_code', 'sector_name')"
+        ).fetchall()
         assert (
             restored.connection.execute("SELECT id FROM catalog.v_best").fetchone()["id"] == "m-001"
         )
@@ -133,7 +147,7 @@ def test_native_invalid_sql_preserves_existing_outputs(tmp_path, damage):
     data, baseline = source(tmp_path)
     import yaml
 
-    path = data / "objects/KSW/KSW-0001.yml"
+    path = data / "objects/O/O-0001.yml"
     obj = yaml.safe_load(path.read_text())
     if damage == "missing-manual":
         obj["best_measurement"].update(
@@ -291,7 +305,9 @@ def test_actual_gdal_readback_mismatch_preserves_previous_release(tmp_path, monk
     }
 
 
-@pytest.mark.parametrize("field", ["input_srid", "elevation_m", "object_id"])
+@pytest.mark.parametrize(
+    "field", ["input_srid", "elevation_m", "object_id", "sector_code", "sector_name"]
+)
 def test_empty_geopackage_readback_rejects_wrong_declared_field_type(tmp_path, field):
     import sqlite3
 
@@ -309,7 +325,7 @@ def test_empty_geopackage_readback_rejects_wrong_declared_field_type(tmp_path, f
     with sqlite3.connect(path) as db:
         # An empty layer has no values to expose a changed declaration.
         definition = db.execute("SELECT sql FROM sqlite_schema WHERE name='best'").fetchone()[0]
-        original = "REAL" if field != "object_id" else "TEXT"
+        original = "REAL" if field in ("input_srid", "elevation_m") else "TEXT"
         changed = "TEXT" if original == "REAL" else "REAL"
         assert f'"{field}" {original}' in definition
         db.execute("PRAGMA writable_schema=ON")

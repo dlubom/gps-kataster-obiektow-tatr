@@ -70,5 +70,7 @@
   ["system_depth_m", "REAL"],
   ["system_denivelation_m", "REAL"],
   ["system_denivelation_qualifier", "TEXT"],
-  ["system_morphometry_source_ref", "TEXT"]
+  ["system_morphometry_source_ref", "TEXT"],
+  ["sector_code", "TEXT"],
+  ["sector_name", "TEXT"]
 ]

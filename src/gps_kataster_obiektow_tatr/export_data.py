@@ -136,6 +136,7 @@ FULL_FIELDS = MappingProxyType(
         "system_morphometry_source_ref": str,
     }
 )
+_COUNTRY_SECTORS = {"PL": "Polska poza sektorami", "SK": "Słowacja poza sektorami"}
 NUMERIC_FIELDS = frozenset(key for key, kind in FULL_FIELDS.items() if kind is float)
 ExportRecord = Mapping[str, str | float | int | tuple[str, ...] | None]
 
@@ -184,7 +185,7 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
             *(f"system_{key}" for key in CAVE_MORPHOMETRY),
         )
     )
-    regions = {(oid, mid): prefix for oid, mid, prefix in dataset.measurement_regions}
+    regions = {(r.object_id, r.measurement_id): r for r in dataset.measurement_regions}
     relations = {}
     for relation in dataset.relations:
         for oid in {relation.data["from_object_id"], relation.data["to_object_id"]}:
@@ -232,6 +233,8 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
             ),
             "relations": _json([{"notes": None, **r} for r in relations.get(oid, [])]),
             "id_assignment_method": obj["id_assignment"]["method"],
+            "assigned_prefix": None,
+            "prefix_override_reason": None,
             **{k: v for k, v in obj["id_assignment"].items() if k != "method"},
             "best_mode": choice["mode"],
             "best_measurement_id": best_id,
@@ -246,6 +249,9 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
         }
         for measurement in sorted(obj["measurements"], key=lambda m: m["id"]):
             # No Best measurement values enter a history row, including omitted/null fields.
+            region = regions.get((oid, measurement["id"]))
+            code = region.sector_code if region else None
+            name = region.sector_name if region else None
             row = MappingProxyType(
                 {
                     **metadata,
@@ -264,6 +270,8 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
                         if k not in ("id", "notes", "created_at", "created_by")
                     },
                     "measurement_id": measurement["id"],
+                    "sector_code": code,
+                    "sector_name": _COUNTRY_SECTORS.get(code, name),
                     "selected": "Tak" if measurement["id"] == best_id else "Nie",
                     "measurement_notes": measurement.get("notes"),
                     "measurement_created_at": measurement["created_at"],
@@ -288,9 +296,7 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
         objects=tuple(objects),
         relation_count=len(dataset.relations),
         generated_at=generated_at or utc_timestamp(),
-        gpx_regions=MappingProxyType(
-            {row.object_id: regions.get((row.object_id, row.measurement_id)) for row in best}
-        ),
+        gpx_regions=MappingProxyType({row["object_id"]: row["sector_code"] for row in selected}),
     )
 
 

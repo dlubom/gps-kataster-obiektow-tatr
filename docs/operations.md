@@ -40,18 +40,34 @@ Builder przygotowuje wspólne, niezmienne dane eksportowe raz po walidacji.
 Best, Excel, GeoPackage i statystyki korzystają z tej samej historii, wyboru
 PostgreSQL i czasu generowania. Samodzielny eksport Best używa tego samego
 przygotowania. Pominięte i null pola starego pomiaru pozostają puste.
-Regiony GPX pochodzą z `v_measurement_regions` przez jedno zbiorcze zapytanie
+Regiony dla GPX i GeoPackage pochodzą z `v_measurement_regions` przez jedno zbiorcze zapytanie
 projekcji na istniejącym połączeniu. `ST_Covers` i `boundaries.ordinal` określają
 przypisanie, także na granicach poligonów i ich otworów. Niezmienne metadane
-odczytu nie trafiają do YAML ani publicznych kolumn. Grupowanie używa regionu
+odczytu pozostają poza YAML. GeoPackage udostępnia kod i nazwę sektora.
+Grupowanie GPX używa regionu
 faktycznie wybranego Best; brak/nieznany region i grupa ponad 500 punktów dają
 `GpxGroupingError` przed publikacją, zachowując wcześniejsze pliki.
 Walidacja geografii korzysta wyłącznie z `v_geography_issues` w PostGIS;
 API walidatora nie przyjmuje `prefix_resolver`. Wszystkie pomiary są
 sprawdzane względem regionów: poza zasięgiem to error, poza dolinami w PL/SK
-to warning. Rozbieżność trwałego prefixu z wybranym Best (także manual)
-i odległość par pomiarów ponad 100 m pozostają warningami z lokalizacją
-w pliku źródłowym. Resolver Pythona nadal obsługuje propozycje nowych ID.
+to warning. Odległość par pomiarów ponad 100 m nadal daje ostrzeżenie.
+`uv run python scripts/assign_id.py LAT LON` pokazuje sektor i proponuje
+numer o jeden większy od maksymalnego w całym `data/objects/`. Jeśli
+plik O leży poza `data/objects/O/`, narzędzie ostrzega i uwzględnia zajęty
+numer. Samo wywołanie nie rezerwuje numeru. Przed scaleniem sprawdź kolizje względem aktualnej gałęzi main.
+Przy dodawaniu obiektu pomiń `id_assignment.assigned_prefix`, również przy
+kopiowaniu istniejącego rekordu. W przeniesionym rekordzie zachowaj dawny
+kod nawet po zmianie Best. W razie `HISTORY_ASSIGNED_PREFIX_CHANGED` przywróć
+stan pola z rewizji bazowej. Jawne `null` różni się od pominięcia pola.
+
+[Rejestr zmiany ID](../config/object-id-migration.csv) obejmuje wszystkie
+obiekty v2.1.3. Zachowaj jego treść. Tylko przy przejściu ze starych ID
+bramka historii dopasowuje zaakceptowane pary przed kontrolą pomiarów.
+Przy porównaniu z v2.1.3 dozwolona jest tylko zmiana ID. Dla wcześniejszej
+rewizji Git, np. `--base-ref v2.1.2`, dopisane później pomiary są dozwolone.
+Potrzebna jest historia potwierdzająca, że wskazany commit jest przodkiem
+v2.1.3. Bez tego potwierdzenia dla YAML v2 obowiązuje ścisłe porównanie.
+Dla kolejnych zmian O → O porównanie opiera się bezpośrednio na kluczach.
 
 Samodzielne CLI (`validate.py`, `build_release_artifacts.py`) także uruchamiają
 zarządzany kontener, jeśli `KATASTER_DATABASE_URL` nie jest ustawiony. Do
@@ -155,16 +171,20 @@ bez systemu. [Kontrakt kolumn](../specyfikacja_gps_kataster_obiektow_tatr_v_2.md
 
 ```bash
 sqlite3 -readonly -header -column build/exports/katalog.gpkg <<'SQL'
+-- Liczba obiektów według położenia Best, także przy ręcznym wyborze.
+SELECT sector_code, sector_name, COUNT(*) AS liczba_obiektow
+FROM best GROUP BY sector_code, sector_name ORDER BY sector_code;
+
 SELECT o.object_id, c.cave_id, c.name AS cave_name,
        s.cave_id AS system_cave_id, s.name AS system_name
 FROM objects AS o
 LEFT JOIN caves AS c ON c.cave_id = o.cave_id
 LEFT JOIN caves AS s ON s.cave_id = c.system_cave_id
-WHERE o.object_id = 'MLZ-0068';
+WHERE o.object_id = 'O-0745';
 SQL
 ```
 
-Wynik dla tego obiektu to `MLZ-0068 → C-0648 → C-0295`. W QGIS obie tabele
+Wynik dla tego obiektu to `O-0745 → C-0648 → C-0295`. W QGIS obie tabele
 otwierają się jako atrybuty bez geometrii. Do porównania z CSV użyj plików
 z tej samej paczki. Klucze `object_id`, `measurement_id` identyfikują
 wiersz Best. Przed podmianą paczki builder odczytuje tabele i warstwy
@@ -315,7 +335,7 @@ zmiany modelu, YAML lub `best`. [Źródła i ograniczenia](asdlc/verification/PB
 
 Katalog wymaga znacznika `data/catalog.json` z `format: postgresql-yaml`
 i `schema_version: 2` oraz katalogów `objects`, `caves`, `relations` i
-`publications`. Obiekty zapisuje się w `objects/PREFIX/ID.yml`, pozostałe
+`publications`. Obiekty zapisuje się w `objects/O/O-0001.yml`, pozostałe
 encje w odpowiednich katalogach jako `ID.yml`; rozszerzenie `.yaml` także
 jest obsługiwane i zachowywane przy edycji. Puste katalogi zachowują
 `.gitkeep`. Jeden plik zawiera encję, jej pomiary, referencje i załączniki.
@@ -354,7 +374,7 @@ Kanoniczny loader odrzuca pola wyliczane, aby edycja nie była ignorowana.
 ### Przydzielanie ID
 
 `id_allocation.IdSequence` obsługuje `assign_id`: numer jest największym
-istniejącym + 1, bez wypełniania luk. `file_ids` rozpoznaje rzeczywiste pliki
+istniejącym + 1, bez wypełniania luk. `id_files` rozpoznaje rzeczywiste pliki
 `.yml`, `.yaml` i `.sql`; loader katalogu nie przyjmuje plików SQL. Propozycja
 nie zapisuje YAML ani trwałej rezerwacji. Nie ma rejestru wycofanych ID ani
 ochrony przed równoległym przydziałem; kolizje blokuje walidacja.
@@ -414,7 +434,7 @@ Nowa metoda nie zmienia statusu weryfikacji, priorytetu auto ani manual best.
 
 ## Dodanie recznego pomiaru
 
-1. Otwórz `data/objects/{PREFIX}/{OBJECT_ID}.yml`. Dopisz pozycję na końcu
+1. Otwórz `data/objects/O/{OBJECT_ID}.yml`. Dopisz pozycję na końcu
    listy `measurements` i nadaj jej kolejne wolne lokalne `id` (`m-NNN`).
 2. Podaj `input_srid` (4326 albo 2180) oraz `input_x` i `input_y`. Dla 4326
    X to długość, Y to szerokość. Dla 2180 X to easting, Y to northing.
@@ -503,7 +523,7 @@ catalogue_demo_dir="$(mktemp -d)"
 cp -R data "$catalogue_demo_dir/data"
 ```
 
-W kopii `objects/KSW/KSW-0001.yml` dopisz pomiar na końcu `measurements`
+W kopii `objects/O/O-0219.yml` dopisz pomiar na końcu `measurements`
 i nadaj mu nowe lokalne `m-NNN`. Dodaj w `notes` informację o ćwiczeniu,
 wartości testowe, datę i pochodzenie zgodnie z regułami powyżej.
 
@@ -563,7 +583,7 @@ ktorej ciche zepsucie mogloby uszkodzic katalog danych:
 
 - wybor najlepszego pomiaru,
 - przeliczanie i walidacja wspolrzednych,
-- przypisanie prefixu,
+- przypisanie sektora,
 - rozroznienie `error` / `warning` w walidatorze.
 
 Konfiguracja `mutmut` znajduje sie w `pyproject.toml` i ogranicza zakres do

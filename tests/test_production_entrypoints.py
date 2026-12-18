@@ -29,6 +29,7 @@ CASES = [
     ("coordinates", "derived coordinates", "SQL_CATALOG_INVALID"),
     ("membership", "computed membership", "SQL_CATALOG_INVALID"),
     ("measurement", "HISTORY_MEASUREMENT_DELETED", "HISTORY_MEASUREMENT_DELETED"),
+    ("prefix", "HISTORY_ASSIGNED_PREFIX_CHANGED", "HISTORY_ASSIGNED_PREFIX_CHANGED"),
     ("baseline", "HISTORY_BASELINE_UNAVAILABLE", "HISTORY_BASELINE_UNAVAILABLE"),
 ]
 
@@ -39,7 +40,7 @@ CASES = [
 )
 def test_invalid_source_reaches_public_entrypoint(tmp_path, damage, token, code, entry):
     data, baseline = source(tmp_path)
-    object_path = data / "objects/KSW/KSW-0001.yml"
+    object_path = data / "objects/O/O-0001.yml"
     path = object_path
     obj = yaml.safe_load(object_path.read_text())
     if damage == "yaml":
@@ -64,6 +65,9 @@ def test_invalid_source_reaches_public_entrypoint(tmp_path, damage, token, code,
         write_yaml(path, cave)
     elif damage == "measurement":
         obj["measurements"].pop()
+        write_yaml(object_path, obj)
+    elif damage == "prefix":
+        del obj["id_assignment"]["assigned_prefix"]
         write_yaml(object_path, obj)
     else:
         baseline["base_ref"] = "unavailable-accepted-commit"

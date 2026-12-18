@@ -55,7 +55,7 @@ def write_sample_data(data_dir, *, notes=False, manual=False, bibliography=False
         obj["measurements"][0]["citations"] = [
             {"publication_id": "fixture-publication", "locator": "p. 7"}
         ]
-    write_yaml(data_dir / "objects/KSW/KSW-0001.yml", obj)
+    write_yaml(data_dir / "objects/O/O-0001.yml", obj)
     write_yaml(data_dir / "caves/C-0001.yml", cave)
     return data_dir
 
@@ -108,7 +108,7 @@ def excel_records(sheet):
 def valid_object(*, notes=False) -> dict[str, object]:
     return {
         "schema_version": 1,
-        "id": "KSW-0001",
+        "id": "O-0001",
         "category": "jaskinia_otwor",
         "name_local": "Test Cave - main entrance",
         "cave_id": "C-0001",
@@ -117,7 +117,7 @@ def valid_object(*, notes=False) -> dict[str, object]:
         "id_assignment": {
             "method": "auto",
             "assigned_from_measurement_id": "m-001",
-            "assigned_prefix": "KSW",
+            "assigned_prefix": "BIA",
             "prefix_override_reason": None,
         },
         "external_refs": [

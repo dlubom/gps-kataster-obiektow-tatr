@@ -1,4 +1,5 @@
 import re
+import sqlite3
 import subprocess
 import sys
 from contextlib import contextmanager
@@ -22,7 +23,7 @@ FILENAMES = (
     "pozostale-pl-sk.gpx",
 )
 # Independently selected interior points, in the approved group order. Durable IDs
-# deliberately all start with KSW; older measurements all lie in Kościeliska.
+# all use neutral IDs; older measurements all lie in Kościeliska.
 LOCATIONS = (
     (49.24981322930804, 19.82256851112177),  # CHW
     (49.24292968802665, 19.806130945081946),  # CHZ
@@ -51,7 +52,7 @@ def _write_points(data: Path, locations: tuple[tuple[float, float], ...]) -> Non
     initialize_source(data)
     for i, (lat, lon) in enumerate(locations, 1):
         obj = deepcopy(_valid_object(notes=True))
-        obj["id"] = f"KSW-{i:04d}"
+        obj["id"] = f"O-{i:04d}"
         obj.pop("cave_id")
         obj.pop("membership_ordinal")
         obj["external_refs"] = []
@@ -60,14 +61,14 @@ def _write_points(data: Path, locations: tuple[tuple[float, float], ...]) -> Non
         )
         obj["name_local"] = "Żółta <jaskinia> & wspólna nazwa"
         obj["measurements"][1].update(lat=lat, lon=lon)
-        _write_yaml(data / "objects/KSW" / f"{obj['id']}.yml", obj)
+        _write_yaml(data / "objects/O" / f"{obj['id']}.yml", obj)
     return accept_source(data)
 
 
 def _waypoints(path: Path) -> dict[str, bytes]:
     points = {}
     for point in ET.parse(path).findall(NS + "wpt"):
-        identity = re.search(r"object (KSW-\d+)", point.findtext(NS + "desc") or "")
+        identity = re.search(r"object (O-\d+)", point.findtext(NS + "desc") or "")
         assert identity is not None
         object_id = identity.group(1)
         assert object_id not in points
@@ -85,9 +86,9 @@ def test_groups_use_selected_location_and_keep_all_waypoint_fields(tmp_path):
     full = _waypoints(result.gpx_path)
     assert len(full) == 20
     expected_ids = (
-        {f"KSW-{i:04d}" for i in range(1, 6)},
-        {f"KSW-{i:04d}" for i in range(6, 19)},
-        {"KSW-0019", "KSW-0020"},
+        {f"O-{i:04d}" for i in range(1, 6)},
+        {f"O-{i:04d}" for i in range(6, 19)},
+        {"O-0019", "O-0020"},
     )
     actual = {}
     for filename, ids in zip(FILENAMES, expected_ids, strict=True):
@@ -213,13 +214,13 @@ SPATIAL_CASES = (
 def _spatial_source(root, make_canonical_data_dir, cases):
     # Author canonical YAML directly. No validator, converter or writer runs
     # before the production API under test. Each manual Best is the older PIG
-    # point; auto Best and the durable KSW ID point to the other valley.
+    # point; auto Best points to the other valley.
     data = make_canonical_data_dir(root / "data")
     for directory in ("caves", "relations", "publications"):
         (data / directory / ".gitkeep").touch()
     for i, (x, y, _, _) in enumerate(cases, 1):
         obj = _valid_object(notes=True)
-        obj["id"] = f"KSW-{i:04d}"
+        obj["id"] = f"O-{i:04d}"
         obj.pop("cave_id")
         obj.pop("membership_ordinal")
         obj["external_refs"] = []
@@ -233,7 +234,7 @@ def _spatial_source(root, make_canonical_data_dir, cases):
             for key in ("lat", "lon", "x_1992", "y_1992"):
                 measurement.pop(key, None)
             measurement.update(input_srid=2180, input_x=easting, input_y=northing)
-        _write_yaml(data / "objects/KSW" / f"{obj['id']}.yml", obj)
+        _write_yaml(data / "objects/O" / f"{obj['id']}.yml", obj)
     for args in (
         ["init"],
         ["add", "data"],
@@ -263,16 +264,16 @@ def test_sql_regions_cover_edges_holes_overlap_countries_and_missing_region(
     data, _ = _spatial_source(tmp_path / "source", make_canonical_data_dir, SPATIAL_CASES)
     with open_catalog(data, validate=False, reference_root=reference) as catalog:
         prepared = prepare_export_data(catalog.dataset())
-    expected = {f"KSW-{i:04d}": prefix for i, (_, _, prefix, _) in enumerate(SPATIAL_CASES, 1)}
+    expected = {f"O-{i:04d}": prefix for i, (_, _, prefix, _) in enumerate(SPATIAL_CASES, 1)}
     if reverse:
-        expected["KSW-0006"] = "KSW"
+        expected["O-0006"] = "KSW"
     assert dict(prepared.gpx_regions) == expected
     assert all(
         row.measurement_id == "m-001" and row.computed_best_measurement_id == "m-002"
         for row in prepared.best
     )
     with pytest.raises(TypeError):
-        prepared.gpx_regions["KSW-0001"] = "KSW"
+        prepared.gpx_regions["O-0001"] = "KSW"
     # Contrast exact 2180 geometry, without a 4326 round-trip. The old even/odd
     # resolver excludes a hole boundary, while SQL ST_Covers includes it.
     resolver = PrefixResolver(
@@ -316,13 +317,15 @@ def test_both_exports_use_sql_manual_regions_without_python_geography_or_extra_c
     result = build(
         data_dir=data, output_dir=tmp_path / "exports", generated_at=GENERATED_AT, **baseline
     )
-    result = result.export_result if full_release else result
+    if full_release:
+        _check_geopackage_sectors(result.geopackage_path)
+        result = result.export_result
     assert len(opened) == 1
     full = _waypoints(result.gpx_path)
     expected = (
-        ("KSW-0007",),
-        ("KSW-0001", "KSW-0002", "KSW-0003", "KSW-0005", "KSW-0006"),
-        ("KSW-0004", "KSW-0008", "KSW-0009"),
+        ("O-0007",),
+        ("O-0001", "O-0002", "O-0003", "O-0005", "O-0006"),
+        ("O-0004", "O-0008", "O-0009"),
     )
     actual = []
     for name, ids in zip(FILENAMES, expected, strict=True):
@@ -340,7 +343,27 @@ def test_both_exports_use_sql_manual_regions_without_python_geography_or_extra_c
         row["measurement_id"] == "m-001" and row["computed_best_measurement_id"] == "m-002"
         for row in rows
     )
-    assert not any("region" in key for key in rows[0])
+    assert not any("region" in key or "sector" in key for key in rows[0])
+
+
+def _check_geopackage_sectors(path):
+    names = {
+        "MTW": "first",
+        "KSW": "second",
+        "PL": "Polska poza sektorami",
+        "SK": "Słowacja poza sektorami",
+    }
+    best = [
+        (f"O-{i:04d}", "m-001", code, names[code])
+        for i, (_, _, code, _) in enumerate(SPATIAL_CASES[:-1], 1)
+    ]
+    history = best + [(oid, "m-002", "KSW", "second") for oid, *_ in best]
+    with sqlite3.connect(path) as db:
+        for layer, expected in (("best", best), ("measurements", history)):
+            assert db.execute(
+                f"SELECT object_id, measurement_id, sector_code, sector_name FROM {layer} "
+                "ORDER BY object_id, measurement_id"
+            ).fetchall() == sorted(expected)
 
 
 @pytest.mark.parametrize("full_release", [False, True], ids=["standalone", "release"])
@@ -364,22 +387,20 @@ def test_unmapped_sql_region_blocks_publication_without_id_fallback(
 
     def unmapped(catalog):
         dataset = original(catalog)
-        regions = {(oid, mid): prefix for oid, mid, prefix in dataset.measurement_regions}
-        key = ("KSW-0001", "m-001")
+        regions = {(r.object_id, r.measurement_id): r for r in dataset.measurement_regions}
+        key = ("O-0001", "m-001")
         if region == "missing":
             del regions[key]
         else:
-            regions[key] = region
-        return replace(
-            dataset, measurement_regions=tuple((*key, value) for key, value in regions.items())
-        )
+            regions[key] = replace(regions[key], sector_code=region, sector_name=None)
+        return replace(dataset, measurement_regions=tuple(regions.values()))
 
     monkeypatch.setattr(postgres.Catalog, "dataset", unmapped)
     output = tmp_path / "exports"
     output.mkdir()
     (output / "previous").write_bytes(b"accepted artifacts")
     build = build_release_artifacts if full_release else export_best_measurements
-    with pytest.raises(GpxGroupingError, match="GPX group missing for object KSW-0001"):
+    with pytest.raises(GpxGroupingError, match="GPX group missing for object O-0001"):
         build(data_dir=data, output_dir=output, **baseline)
     assert {p.name: p.read_bytes() for p in output.iterdir()} == {"previous": b"accepted artifacts"}
 
@@ -399,7 +420,7 @@ def test_copied_read_model_keeps_sql_regions_and_detached_records(
     dataset.objects[0].data["notes"] = "Separate later edit"
     prepared = prepare_export_data(candidate)
     assert prepared.best[0].object_notes == "Object terrain note."
-    assert prepared.gpx_regions["KSW-0001"] == "MTW"
+    assert prepared.gpx_regions["O-0001"] == "MTW"
     result = write_best_measurements(prepared, output_dir=tmp_path / "exports")
-    assert tuple(_waypoints(result.output_dir / FILENAMES[1])) == ("KSW-0001",)
+    assert tuple(_waypoints(result.output_dir / FILENAMES[1])) == ("O-0001",)
     assert not _waypoints(result.output_dir / FILENAMES[0])

@@ -1,0 +1,79 @@
+schema_version: 1
+id: O-0847
+category: jaskinia_otwor
+name_local: Jaskinia za Ratuszem Śnieżna
+cave_id: C-0829
+membership_ordinal: 1
+id_assignment:
+  method: auto
+  assigned_from_measurement_id: m-001
+  assigned_prefix: MTW
+  prefix_override_reason: null
+external_refs:
+- system: TPN
+  ref_type: source_globalid
+  external_id: '{360ADF73-8619-4A03-BEDC-C3DC7D05A545}'
+  scope: object
+  notes: TPN GLOBALID belongs to the object/source feature.
+measurements:
+- id: m-001
+  input_srid: 4326
+  input_x: 19.90992929
+  input_y: 49.24296693
+  elevation_m: 1720.0
+  elevation_datum: unknown
+  elevation_source: source_record
+  horizontal_accuracy_m: null
+  vertical_accuracy_m: null
+  source: PIG
+  source_ref: PIG:1510
+  observed_date: '2010-12-31'
+  source_date: '2010-12-31'
+  method: source_record
+  device: null
+  tags:
+  - pig
+  verification_status: nieweryfikowany
+  verified_by: null
+  verified_at: null
+  notes: 'PIG source-record measurement imported after operator review; not field-verified.
+    Source: https://jaskiniepolski.pgi.gov.pl/Details/Information/1510'
+  created_at: '2026-05-16T10:22:49Z'
+  created_by: importer:pig
+- id: m-002
+  input_srid: 4326
+  input_x: 19.90912871478769
+  input_y: 49.24273315903556
+  elevation_m: 1728.791345
+  elevation_datum: unknown
+  elevation_source: source_record
+  horizontal_accuracy_m: null
+  vertical_accuracy_m: null
+  source: TPN
+  source_ref: TPN:{360ADF73-8619-4A03-BEDC-C3DC7D05A545}
+  observed_date: '2025-10-19'
+  source_date: '2025-10-19'
+  method: source_record
+  device: null
+  tags:
+  - tpn
+  verification_status: nieweryfikowany
+  verified_by: null
+  verified_at: null
+  notes: 'TPN source-record measurement imported after operator review; not field-verified.
+
+    TPN WER_LOK: 19-10-2025 FF NMT'
+  created_at: '2026-05-16T10:22:52Z'
+  created_by: importer:tpn
+best_measurement:
+  mode: auto
+  reason: null
+  updated_at: '2026-05-16T14:00:00Z'
+  updated_by: dl
+attachments: []
+bibliography_status: unknown
+notes: Imported from PIG source record after operator review.
+created_at: '2026-05-16T10:22:49Z'
+created_by: importer:pig
+updated_at: '2026-10-15T13:16:44Z'
+updated_by: maintenance:PBI-082

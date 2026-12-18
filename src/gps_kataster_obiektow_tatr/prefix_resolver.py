@@ -1,4 +1,4 @@
-"""Resolve durable object ID prefixes from WGS84 coordinates."""
+"""Resolve geographic sectors from WGS84 coordinates."""
 
 from dataclasses import dataclass
 from enum import StrEnum

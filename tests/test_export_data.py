@@ -21,13 +21,13 @@ def catalogue_dataset(tmp_path):
         data / "caves/C-0002.yml",
         {**valid_cave(), "id": "C-0002", "name": "Wielka Śnieżna", "external_refs": []},
     )
-    write_yaml(data / "objects/KSW/KSW-0001.yml", {**valid_object(), "name_local": "Otwór główny"})
+    write_yaml(data / "objects/O/O-0001.yml", {**valid_object(), "name_local": "Otwór główny"})
     unlinked = valid_object()
     del unlinked["name_local"]
     unlinked.update(
-        id="KSW-0002", category="ponor", cave_id=None, membership_ordinal=None, external_refs=[]
+        id="O-0002", category="ponor", cave_id=None, membership_ordinal=None, external_refs=[]
     )
-    write_yaml(data / "objects/KSW/KSW-0002.yml", unlinked)
+    write_yaml(data / "objects/O/O-0002.yml", unlinked)
     with open_catalog(data) as catalog:
         return catalog.dataset()
 
@@ -61,9 +61,9 @@ def test_object_without_best_is_in_catalogue_export(catalogue_dataset, has_histo
 
     assert prepared.objects == with_best.objects
     assert prepared.caves == with_best.caves
-    assert [row.object_id for row in prepared.best] == ["KSW-0001"]
-    assert [row["object_id"] for row in prepared.selected] == ["KSW-0001"]
-    assert [row["selected"] for row in prepared.history if row["object_id"] == "KSW-0002"] == (
+    assert [row.object_id for row in prepared.best] == ["O-0001"]
+    assert [row["object_id"] for row in prepared.selected] == ["O-0001"]
+    assert [row["selected"] for row in prepared.history if row["object_id"] == "O-0002"] == (
         ["Nie", "Nie"] if has_history else []
     )
 
@@ -79,12 +79,12 @@ def test_catalogue_rows_preserve_nulls_unicode_and_order(catalogue_dataset):
 
     assert prepared.objects == (
         {
-            "object_id": "KSW-0001",
+            "object_id": "O-0001",
             "name": "Otwór główny",
             "cave_id": "C-0001",
             "category": "jaskinia_otwor",
         },
-        {"object_id": "KSW-0002", "name": None, "cave_id": None, "category": "ponor"},
+        {"object_id": "O-0002", "name": None, "cave_id": None, "category": "ponor"},
     )
     assert [row["cave_id"] for row in prepared.caves] == ["C-0001", "C-0002"]
     with pytest.raises(TypeError):
@@ -96,7 +96,7 @@ def test_catalogue_rows_preserve_nulls_unicode_and_order(catalogue_dataset):
 def test_explicit_selection_missing_from_history_is_rejected(catalogue_dataset):
     catalogue_dataset.objects[0].data["best_measurement"]["measurement_id"] = "m-999"
 
-    with pytest.raises(ValueError, match="Selected measurement KSW-0001/m-999 is missing"):
+    with pytest.raises(ValueError, match="Selected measurement O-0001/m-999 is missing"):
         prepare_export_data(catalogue_dataset)
 
 
@@ -111,7 +111,7 @@ def test_best_tpn_guid_fallback_excludes_rejected_measurements(tmp_path, status,
     obj["computed_best_measurement_id"] = "m-001" if status == "odrzucony" else "m-002"
     tpn_source_ref = "TPN:{38626571-CAA6-4317-8900-D61A995020E9}"
     obj["measurements"][1].update(source_ref=tpn_source_ref, verification_status=status)
-    record = LoadedYamlRecord(DataKind.OBJECT, tmp_path / "KSW-0001.yml", obj, obj)
+    record = LoadedYamlRecord(DataKind.OBJECT, tmp_path / "O-0001.yml", obj, obj)
 
     prepared = prepare_export_data(LoadedDataset(objects=(record,), caves=(), relations=()))
 

@@ -18,7 +18,7 @@ def test_load_yaml_dataset_reads_fixture_records_and_keeps_paths(
     tmp_path: Path, make_canonical_data_dir
 ) -> None:
     data_dir = make_canonical_data_dir(tmp_path / "data")
-    object_path = data_dir / "objects" / "KSW" / "KSW-0001.yml"
+    object_path = data_dir / "objects" / "O" / "O-0001.yml"
     cave_path = data_dir / "caves" / "C-0001.yml"
     relation_path = data_dir / "relations" / "R-0001.yml"
 
@@ -34,7 +34,7 @@ def test_load_yaml_dataset_reads_fixture_records_and_keeps_paths(
         DataKind.RELATION,
     ]
     assert dataset.objects[0].path == object_path
-    assert dataset.objects[0].data["id"] == "KSW-0001"
+    assert dataset.objects[0].data["id"] == "O-0001"
     assert dataset.caves[0].path == cave_path
     assert dataset.caves[0].data["id"] == "C-0001"
     assert dataset.relations[0].path == relation_path
@@ -45,11 +45,11 @@ def test_missing_lists_are_normalized_in_memory_without_rewriting_yaml(
     tmp_path: Path, make_canonical_data_dir
 ) -> None:
     data_dir = make_canonical_data_dir(tmp_path / "data")
-    object_path = data_dir / "objects" / "KSW" / "KSW-0001.yml"
+    object_path = data_dir / "objects" / "O" / "O-0001.yml"
     cave_path = data_dir / "caves" / "C-0001.yml"
     object_yaml = """\
 schema_version: 1
-id: KSW-0001
+id: O-0001
 measurements:
   - id: m-001
 """
@@ -82,7 +82,7 @@ name: Jaskinia testowa
 
 def test_yaml_error_includes_source_path(tmp_path: Path, make_canonical_data_dir) -> None:
     data_dir = make_canonical_data_dir(tmp_path / "data")
-    bad_path = data_dir / "objects" / "KSW" / "bad.yml"
+    bad_path = data_dir / "objects" / "O" / "bad.yml"
     _write_yaml(bad_path, "id: [unterminated\n")
 
     with pytest.raises(YamlDataLoadError) as exc_info:
@@ -93,7 +93,7 @@ def test_yaml_error_includes_source_path(tmp_path: Path, make_canonical_data_dir
     assert "invalid YAML" in message
 
 
-@pytest.mark.parametrize("directory", ["objects/KSW", "caves", "relations", "publications"])
+@pytest.mark.parametrize("directory", ["objects/O", "caves", "relations", "publications"])
 @pytest.mark.parametrize("suffix", [".yml", ".yaml"])
 def test_rejects_dangling_yaml_links(tmp_path, make_canonical_data_dir, directory, suffix):
     data_dir = make_canonical_data_dir(tmp_path / "data")
@@ -144,7 +144,7 @@ def test_aliases_and_disjoint_merges_preserve_values_and_list_order(
     data_dir = make_canonical_data_dir(tmp_path / "data")
     path = data_dir / "objects" / "good.yml"
     content = """\
-id: KSW-0001
+id: O-0001
 measurements:
   - &measurement
     <<: [{source: TPN}, {notes: Zażółć}]
@@ -157,7 +157,7 @@ measurements:
     path.write_text(content, encoding="utf-8")
     record = load_yaml_dataset(data_dir).objects[0]
     assert record.raw_data == {
-        "id": "KSW-0001",
+        "id": "O-0001",
         "measurements": [
             {"id": "m-002", "source": "TPN", "notes": "Zażółć", "tags": ["second", "first"]},
             {"id": "m-002", "source": "TPN", "notes": "Zażółć", "tags": ["second", "first"]},

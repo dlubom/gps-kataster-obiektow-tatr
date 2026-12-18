@@ -1,0 +1,85 @@
+schema_version: 1
+id: O-0458
+category: jaskinia_otwor
+name_local: Jaskinia Czarna III
+cave_id: C-0699
+membership_ordinal: 2
+id_assignment:
+  method: auto
+  assigned_from_measurement_id: m-001
+  assigned_prefix: KSW
+  prefix_override_reason: null
+external_refs:
+- system: TPN
+  ref_type: source_globalid
+  external_id: '{B918424F-9161-4841-8BC8-0051445A4D29}'
+  scope: object
+  notes: TPN GLOBALID belongs to the object/source feature.
+measurements:
+- id: m-001
+  input_srid: 4326
+  input_x: 19.88129208497733
+  input_y: 49.2470847604468
+  elevation_m: 1404.441269
+  elevation_datum: unknown
+  elevation_source: source_record
+  horizontal_accuracy_m: null
+  vertical_accuracy_m: null
+  source: TPN
+  source_ref: TPN:{B918424F-9161-4841-8BC8-0051445A4D29}
+  observed_date: '2024-07-30'
+  source_date: '2024-07-30'
+  method: source_record
+  device: null
+  tags:
+  - tpn
+  verification_status: nieweryfikowany
+  verified_by: null
+  verified_at: null
+  notes: 'TPN source-record measurement imported after operator review; not field-verified.
+
+    TPN WER_LOK: 16-09-2021 FF NMT'
+  created_at: '2026-05-16T10:22:52Z'
+  created_by: importer:tpn
+- id: m-002
+  input_srid: 4326
+  input_x: 19.8812979507
+  input_y: 49.2470745479
+  elevation_m: 1403.92
+  elevation_datum: Kronstadt86
+  elevation_source: dem
+  horizontal_accuracy_m: null
+  vertical_accuracy_m: null
+  source: wlasne
+  source_ref: wrogeo.pl:lidar-gnss:2026-05-09:Czarna:Kujat:0
+  observed_date: '2026-05-09'
+  source_date: '2026-05-09'
+  method: ustalenie
+  device: cloud.wrogeo.pl
+  tags:
+  - lidar
+  - gnss_anchor
+  verification_status: zweryfikowany
+  verified_by: dl
+  verified_at: '2026-05-16T19:30:00Z'
+  notes: 'Dariusz Lubomski odczytał punkt z https://cloud.wrogeo.pl/: LIDAR zakotwiczony
+    GNSS, PL-1992 EPSG:2180 plus PL-KRON86-NH. Wejście z odczytu Czarna:Kujat:0, przeliczone
+    do WGS84 przez cs2cs.'
+  created_at: '2026-05-16T19:30:00Z'
+  created_by: dl
+best_measurement:
+  mode: manual
+  measurement_id: m-002
+  reason: Operator retains the reviewed GNSS-anchored LIDAR point for opening III;
+    future TPN records must not replace this selection automatically.
+  updated_at: '2026-10-23T13:20:59Z'
+  updated_by: dl
+attachments: []
+bibliography_status: unknown
+notes: 'Imported from TPN source record after operator review. Multi-opening review
+  2026-05-16 links this object to C-0699 as Jaskinia Czarna III; PIG dump confirms
+  opening 3 is ku NNE, 1404 m n.p.m. TPN opening: N.'
+created_at: '2026-05-16T10:22:52Z'
+created_by: importer:tpn
+updated_at: '2026-10-23T13:20:59Z'
+updated_by: dl

@@ -155,14 +155,15 @@ def test_statistics_count_selected_points_separately_from_history(tmp_path: Path
         verified_at="2026-05-16T10:00:00Z",
     )
     first["measurements"][1].update(verification_status="odrzucony", notes="Wrong position")
-    _write_yaml(data_dir / "objects/KSW/KSW-0001.yml", first)
+    _write_yaml(data_dir / "objects/O/O-0001.yml", first)
     second = _valid_object()
-    second["id"] = "KSW-0002"
+    second["id"] = "O-0002"
+    del second["id_assignment"]["assigned_prefix"]
     second["membership_ordinal"] = 2
     second["external_refs"] = []
     second["category"] = "sztolnia"
     second["measurements"][1]["horizontal_accuracy_m"] = None
-    _write_yaml(data_dir / "objects/KSW/KSW-0002.yml", second)
+    _write_yaml(data_dir / "objects/O/O-0002.yml", second)
     cave = _valid_cave()
     _write_yaml(data_dir / "caves/C-0001.yml", cave)
 
@@ -217,14 +218,16 @@ def test_statistics_use_packaged_method_and_tags_for_each_selected_measurement(
     ]
     for number, (method, tags) in enumerate(cases, start=1):
         obj = _valid_object()
-        obj["id"] = f"KSW-{number:04d}"
+        obj["id"] = f"O-{number:04d}"
+        if number > 1:
+            del obj["id_assignment"]["assigned_prefix"]
         obj["membership_ordinal"] = number
         obj["external_refs"] = []
         obj["measurements"][0].update(method=method, tags=tags, source="wlasne")
         obj["best_measurement"].update(
             mode="manual", measurement_id="m-001", reason="Retain the older reviewed point"
         )
-        _write_yaml(data_dir / "objects/KSW" / f"{obj['id']}.yml", obj)
+        _write_yaml(data_dir / "objects/O" / f"{obj['id']}.yml", obj)
     _write_yaml(data_dir / "caves/C-0001.yml", cave)
 
     result = build_release_artifacts(
@@ -267,7 +270,7 @@ def test_export_preparation_rejects_selected_measurement_missing_from_history(
     _write_sample_data(data_dir)
     dataset = read_catalog_projection(data_dir)
     dataset.objects[0].data["best_measurement"]["measurement_id"] = "m-999"
-    with pytest.raises(ValueError, match="KSW-0001/m-999"):
+    with pytest.raises(ValueError, match="O-0001/m-999"):
         prepare_export_data(dataset, generated_at=GENERATED_AT)
 
 
@@ -306,13 +309,14 @@ def test_excel_preserves_best_and_full_history_with_local_measurement_ids(tmp_pa
     first["best_measurement"].update(mode="manual", measurement_id="m-001", reason="Older checked")
     first["measurements"][0]["horizontal_accuracy_m"] = 0
     first["measurements"][1].update(verification_status="odrzucony", notes="Rejected location")
-    _write_yaml(data_dir / "objects/KSW/KSW-0001.yml", first)
+    _write_yaml(data_dir / "objects/O/O-0001.yml", first)
     second = _valid_object()
-    second["id"] = "KSW-0002"
+    second["id"] = "O-0002"
+    del second["id_assignment"]["assigned_prefix"]
     second["membership_ordinal"] = 2
     second["external_refs"] = []
     second["measurements"][1]["horizontal_accuracy_m"] = None
-    _write_yaml(data_dir / "objects/KSW/KSW-0002.yml", second)
+    _write_yaml(data_dir / "objects/O/O-0002.yml", second)
     cave = _valid_cave()
     cave.update(
         system_cave_id="C-0002",
@@ -370,8 +374,8 @@ def test_excel_preserves_best_and_full_history_with_local_measurement_ids(tmp_pa
         assert row["Kwalifikator deniwelacji systemu"] == "approximate"
         assert row["Źródło morfometrii systemu"] == system["morphometry_source_ref"]
     assert [(r["ID obiektu"], r["ID pomiaru"]) for r in best] == [
-        ("KSW-0001", "m-001"),
-        ("KSW-0002", "m-002"),
+        ("O-0001", "m-001"),
+        ("O-0002", "m-002"),
     ]
     assert best[0]["Nazwa obiektu"] == first["name_local"]
     assert best[0]["Dokładność pozioma [m]"] == 0
@@ -390,7 +394,8 @@ def test_excel_preserves_best_and_full_history_with_local_measurement_ids(tmp_pa
         == first["external_refs"][0]["external_id"]
     )
     assert json.loads(full[0]["Referencje jaskini (JSON)"])[0]["external_id"] == "1094"
-    assert full[0]["Nadany prefiks"] == "KSW"
+    assert full[0]["Nadany prefiks"] == "BIA"
+    assert full[-1]["Nadany prefiks"] is None
     assert full[0]["Utworzył obiekt"] == "dl"
     assert full[0]["Data źródła"] is None
     for sheet, count in ((book["Best"], 2), (book["Full"], 4)):
@@ -477,7 +482,7 @@ def test_excel_preserves_dates_across_1900_boundary(
     obj = _valid_object()
     for measurement in obj["measurements"]:
         measurement.update(observed_date=source_date, source_date=source_date)
-    _write_yaml(data_dir / "objects/KSW/KSW-0001.yml", obj)
+    _write_yaml(data_dir / "objects/O/O-0001.yml", obj)
 
     result = build_release_artifacts(
         **baseline,

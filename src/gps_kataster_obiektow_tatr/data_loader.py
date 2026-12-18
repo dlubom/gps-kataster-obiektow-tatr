@@ -46,6 +46,16 @@ class LoadedYamlRecord:
     raw_data: dict[str, Any]
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MeasurementRegion:
+    """PostGIS sector of one measurement, independent of the object ID."""
+
+    object_id: str
+    measurement_id: str
+    sector_code: str | None
+    sector_name: str | None
+
+
 @dataclass(frozen=True, slots=True)
 class LoadedDataset:
     """Records in stable order; the entry point defines source or read-model semantics."""
@@ -56,7 +66,7 @@ class LoadedDataset:
 
     publications: tuple[LoadedYamlRecord, ...] = ()
     # SQL read-model metadata, separate from authored records and their YAML.
-    measurement_regions: tuple[tuple[str, str, str | None], ...] = ()
+    measurement_regions: tuple[MeasurementRegion, ...] = ()
 
     def records(self) -> tuple[LoadedYamlRecord, ...]:
         """Return all loaded records in stable validation order."""

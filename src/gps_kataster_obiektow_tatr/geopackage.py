@@ -18,6 +18,7 @@ from gps_kataster_obiektow_tatr.export_data import (
     ExportRecord,
 )
 
+_POINT_FIELDS = (*FULL_FIELDS, "sector_code", "sector_name")
 _CatalogueTables = Mapping[str, Sequence[ExportRecord]]
 # The first field is the domain ID. The boolean declares NOT NULL.
 _CATALOGUE_FIELDS = {
@@ -40,7 +41,7 @@ def write_geopackage(export_data: ExportData, output_path: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="kataster-gpkg-") as temporary:
         for index, (layer, records) in enumerate(layers.items()):
             # A non-exported schema feature declares nullable types for empty/all-null columns.
-            dummy = {key: 0.0 if key in NUMERIC_FIELDS else "" for key in FULL_FIELDS}
+            dummy = {key: 0.0 if key in NUMERIC_FIELDS else "" for key in _POINT_FIELDS}
             features = [
                 {
                     "type": "Feature",
@@ -49,7 +50,11 @@ def write_geopackage(export_data: ExportData, output_path: Path) -> None:
                 }
             ]
             for record in records:
-                props = {key: record.get(key) for key in FULL_FIELDS}
+                if not record["sector_code"] or not record["sector_name"]:
+                    raise ValueError(
+                        f"Missing sector for {record['object_id']}/{record['measurement_id']}"
+                    )
+                props = {key: record.get(key) for key in _POINT_FIELDS}
                 features.append(
                     {
                         "type": "Feature",
@@ -75,7 +80,7 @@ def write_geopackage(export_data: ExportData, output_path: Path) -> None:
             )
             query = (
                 "SELECT "
-                + ",".join('"' + key + '"' for key in FULL_FIELDS)
+                + ",".join('"' + key + '"' for key in _POINT_FIELDS)
                 + ", geometry FROM source WHERE real_record = 1"
             )
             _run(
@@ -177,16 +182,16 @@ def verify_geopackage(
         for layer, records in layers.items():
             fields = {row[1]: row[2].upper() for row in db.execute(f"PRAGMA table_info({layer})")}
             expected_fields = {
-                key: "REAL" if key in NUMERIC_FIELDS else "TEXT" for key in FULL_FIELDS
+                key: "REAL" if key in NUMERIC_FIELDS else "TEXT" for key in _POINT_FIELDS
             }
-            if any(fields.get(key) != declared for key, declared in expected_fields.items()):
+            if list(fields.items())[2:] != list(expected_fields.items()):
                 raise ValueError(f"GeoPackage {layer} field declarations differ")
-            columns = ",".join('"' + key + '"' for key in FULL_FIELDS)
+            columns = ",".join('"' + key + '"' for key in _POINT_FIELDS)
             stored = db.execute(
                 f"SELECT {columns} FROM {layer} ORDER BY object_id,measurement_id"
             ).fetchall()
             wanted = [
-                tuple(r.get(k) for k in FULL_FIELDS)
+                tuple(r.get(k) for k in _POINT_FIELDS)
                 for r in sorted(records, key=lambda r: (r["object_id"], r["measurement_id"]))
             ]
             if stored != wanted:
@@ -236,13 +241,13 @@ def verify_geopackage(
                         and abs(actual_value - expected_value) <= 1e-8
                     ):
                         normalized[field] = expected_value
-                if normalized != {k: record.get(k) for k in FULL_FIELDS}:
+                if normalized != {k: record.get(k) for k in _POINT_FIELDS}:
                     raise ValueError(
                         f"GeoPackage {layer} attributes differ for {key}: "
                         + repr(
                             {
                                 k: (normalized.get(k), record.get(k))
-                                for k in set(normalized) | set(FULL_FIELDS)
+                                for k in set(normalized) | set(_POINT_FIELDS)
                                 if normalized.get(k) != record.get(k)
                             }
                         )

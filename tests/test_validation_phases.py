@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def source(root):
-    for directory in ("objects/KSW", "caves", "relations", "publications"):
+    for directory in ("objects/O", "caves", "relations", "publications"):
         (root / directory).mkdir(parents=True, exist_ok=True)
     obj = yaml.safe_load((ROOT / "tests/fixtures/canonical-object.yml").read_text())
     obj["measurements"][0].update(input_srid=2180, input_x=562729.5, input_y=152838.5)
@@ -25,7 +25,7 @@ def source(root):
         obj["measurements"][0].pop(key)
     cave = yaml.safe_load((ROOT / "tests/fixtures/canonical-cave.yml").read_text())
     (root / "catalog.json").write_text('{"format":"postgresql-yaml","schema_version":2}')
-    (root / "objects/KSW/KSW-0001.yml").write_text(yaml.safe_dump(obj))
+    (root / "objects/O/O-0001.yml").write_text(yaml.safe_dump(obj))
     (root / "caves/C-0001.yml").write_text(yaml.safe_dump(cave))
     return root
 
@@ -37,7 +37,7 @@ def snapshot(root):
 @pytest.mark.parametrize("nested", [None, 42, [42]])
 def test_invalid_source_shape_is_reported_before_database_use(tmp_path, monkeypatch, nested):
     data = source(tmp_path / "data")
-    path = data / "objects/KSW/KSW-0001.yml"
+    path = data / "objects/O/O-0001.yml"
     obj = yaml.safe_load(path.read_text())
     obj["measurements"] = nested
     path.write_text(yaml.safe_dump(obj))
@@ -60,7 +60,7 @@ def test_source_and_projection_have_separate_input_contracts(tmp_path):
     assert "lat" not in raw.objects[0].raw_data["measurements"][0]
     with postgres.open_catalog(data, validate=False) as catalog:
         projection = catalog.dataset()
-    assert projection.caves[0].data["object_ids"] == ["KSW-0001"]
+    assert projection.caves[0].data["object_ids"] == ["O-0001"]
     measurement = projection.objects[0].data["measurements"][0]
     assert (measurement["input_srid"], measurement["input_x"], measurement["input_y"]) == (
         2180,
@@ -72,7 +72,7 @@ def test_source_and_projection_have_separate_input_contracts(tmp_path):
         record.path.write_text(yaml.safe_dump(record.data))
     issues = validator.validate_data_dir(data)
     assert [(i.code, i.severity, i.path) for i in issues] == [
-        ("SQL_CATALOG_INVALID", "error", data / "objects/KSW/KSW-0001.yml")
+        ("SQL_CATALOG_INVALID", "error", data / "objects/O/O-0001.yml")
     ]
     assert "computed" in issues[0].description
 

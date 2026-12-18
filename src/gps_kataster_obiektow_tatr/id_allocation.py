@@ -50,13 +50,8 @@ def format_id(prefix: str, number: int, *, width: int = 4) -> str:
     return f"{prefix}-{number:0{width}d}"
 
 
-def file_ids(directory: Path) -> tuple[str, ...]:
-    """Read occupied YAML/legacy SQL file stems, without loading a catalogue or database."""
-
-    if not directory.exists():
-        return ()
-    return tuple(
-        path.stem
-        for path in directory.iterdir()
-        if path.suffix in {".yml", ".yaml", ".sql"} and path.is_file()
-    )
+def id_files(directory: Path) -> Iterable[Path]:
+    """Include nested files, just as the catalogue YAML loader does."""
+    for path in directory.rglob("*"):
+        if path.suffix in {".yml", ".yaml", ".sql"} and path.is_file():
+            yield path

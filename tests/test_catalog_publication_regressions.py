@@ -19,7 +19,7 @@ def test_full_exports_do_not_fill_historical_gaps_from_best(tmp_path, missing):
     data, baseline = source(tmp_path)
     import yaml
 
-    path = data / "objects/KSW/KSW-0001.yml"
+    path = data / "objects/O/O-0001.yml"
     obj = yaml.safe_load(path.read_text())
     historical, selected = obj["measurements"]
     values = {
@@ -119,7 +119,7 @@ def test_catalogue_readback_failure_preserves_previous_artifact_set(
     def write_incomplete_catalogue(path, tables):
         write_catalogue_tables(path, tables)
         with closing(sqlite3.connect(path)) as db, db:
-            db.execute("DELETE FROM objects WHERE object_id = ?", ("KSW-0001",))
+            db.execute("DELETE FROM objects WHERE object_id = ?", ("O-0001",))
 
     monkeypatch.setattr(geopackage, "_write_catalogue_tables", write_incomplete_catalogue)
     with pytest.raises(ValueError, match="GeoPackage objects stored attributes differ"):

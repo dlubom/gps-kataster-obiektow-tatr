@@ -36,26 +36,26 @@ class StubResolver:
 
 
 def test_empty_prefix_directory_gives_first_id(tmp_path: Path) -> None:
-    assert assign_id.next_object_id("KSW", objects_dir=tmp_path) == "KSW-0001"
+    assert assign_id.next_object_number(objects_dir=tmp_path) == 1
 
 
 def test_existing_object_files_give_next_number(tmp_path: Path) -> None:
-    prefix_dir = tmp_path / "KSW"
+    prefix_dir = tmp_path / "O"
     prefix_dir.mkdir()
-    (prefix_dir / "KSW-0001.yml").touch()
-    (prefix_dir / "KSW-0002.yml").touch()
-    (prefix_dir / "KSW-not-a-number.yml").touch()
+    (prefix_dir / "O-0001.yml").touch()
+    (prefix_dir / "O-0002.yml").touch()
+    (prefix_dir / "O-not-a-number.yml").touch()
     (prefix_dir / "OTHER-9999.yml").touch()
 
-    assert assign_id.next_object_id("KSW", objects_dir=tmp_path) == "KSW-0003"
+    assert assign_id.next_object_number(objects_dir=tmp_path) == 3
 
 
 def test_large_existing_number_extends_beyond_four_digits(tmp_path: Path) -> None:
-    prefix_dir = tmp_path / "KSW"
+    prefix_dir = tmp_path / "O"
     prefix_dir.mkdir()
-    (prefix_dir / "KSW-9999.yml").touch()
+    (prefix_dir / "O-9999.yml").touch()
 
-    assert assign_id.next_object_id("KSW", objects_dir=tmp_path) == "KSW-10000"
+    assert assign_id.next_object_number(objects_dir=tmp_path) == 10000
 
 
 def test_proposal_formats_resolver_warning(tmp_path: Path) -> None:
@@ -77,8 +77,8 @@ def test_proposal_formats_resolver_warning(tmp_path: Path) -> None:
     )
 
     assert assign_id.format_proposal(proposal).splitlines() == [
-        "proposed_id: PL-0001",
-        "prefix: PL",
+        "proposed_id: O-0001",
+        "sector_code: PL",
         "next_number: 1",
         "status: warning",
         "area: poland",
@@ -124,33 +124,33 @@ def test_cli_accepts_lat_lon_and_prints_proposed_id(tmp_path: Path) -> None:
         text=True,
     )
 
-    assert "proposed_id: KSW-0001" in result.stdout
+    assert "proposed_id: O-0001" in result.stdout
     assert "status: ok" in result.stdout
     assert "warning:" not in result.stdout
 
 
 @pytest.mark.parametrize("extension", ["yml", "yaml", "sql"])
 def test_assignment_scans_file_suffixes_and_ignores_false_id_names(tmp_path, extension):
-    prefix_dir = tmp_path / "KSW"
+    prefix_dir = tmp_path / "O"
     prefix_dir.mkdir()
     for name in [
-        "KSW-0001.yml",
-        f"KSW-0042.{extension}",
-        "KSW-0042.sql",
+        "O-0001.yml",
+        f"O-0042.{extension}",
+        "O-0042.sql",
         "OTHER-9999.yml",
-        "KSW-9999.yml.bak",
-        "KSW-9998.YML",
-        "KSW-bad.yml",
-        "KSW--9999.yml",
-        "KSW-9999.yml\n",
-        "KSW-9999.txt",
+        "O-9999.yml.bak",
+        "O-9998.YML",
+        "O-bad.yml",
+        "O--9999.yml",
+        "O-9999.yml\n",
+        "O-9999.txt",
     ]:
         (prefix_dir / name).touch()
-    (prefix_dir / "KSW-9999.yml").mkdir()
+    (prefix_dir / "O-9999.yml").mkdir()
     before = set(prefix_dir.iterdir())
-    assert [assign_id.next_object_id("KSW", objects_dir=tmp_path) for _ in range(2)] == [
-        "KSW-0043",
-        "KSW-0043",
+    assert [assign_id.next_object_number(objects_dir=tmp_path) for _ in range(2)] == [
+        43,
+        43,
     ]
     assert set(prefix_dir.iterdir()) == before
 
@@ -184,3 +184,28 @@ def test_reserving_more_ids_never_reuses_a_number():
     assert sequence.next_id() == "KSW-0003"
     sequence.reserve(["KSW-0010"])
     assert sequence.next_id() == "KSW-0011"
+
+
+def test_same_next_id_across_sectors(tmp_path):
+    (tmp_path / "O").mkdir()
+    (tmp_path / "O/O-9999.yml").touch()
+    proposals = [
+        assign_id.propose_id(lat=lat, lon=lon, objects_dir=tmp_path)
+        for lat, lon in [(49.23459299, 19.87589498), (49.2418333, 19.92359727)]
+    ]
+    assert [p.resolution.prefix for p in proposals] == ["KSW", "MLZ"]
+    assert [p.object_id for p in proposals] == ["O-10000", "O-10000"]
+
+
+@pytest.mark.parametrize("relative", ["O-1034.yml", "KSW/O-1034.yaml", "O/sub/O-1034.yml"])
+def test_misplaced_object_is_reported_and_its_id_is_reserved(tmp_path, relative, capsys):
+    (tmp_path / "O").mkdir()
+    (tmp_path / "O/O-1033.yml").touch()
+    misplaced = tmp_path / relative
+    misplaced.parent.mkdir(parents=True, exist_ok=True)
+    misplaced.touch()
+    assert assign_id.main(["--objects-dir", str(tmp_path), "49.23459299", "19.87589498"]) == 0
+    captured = capsys.readouterr()
+    assert "proposed_id: O-1035" in captured.out
+    assert str(misplaced) in captured.err
+    assert str(tmp_path / "O") in captured.err

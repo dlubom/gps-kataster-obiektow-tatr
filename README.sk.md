@@ -6,6 +6,8 @@
 
 **[Stiahnuť GPS body — GPX](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.gpx)** · [Všetky súbory a popis vydania](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest)
 
+Každý objekt má trvalé ID, napr. `O-0001`, nezávislé od sektora. Na prepojenie so staršími údajmi použite [prevodovú tabuľku](config/object-id-migration.csv). ID jaskýň (`C-…`) sa nemenia.
+
 ## Čo tu nájdete
 
 Súradnice jaskynných vchodov a štôlní v Tatrách spolu so zdrojmi údajov
@@ -28,7 +30,7 @@ a vyberte názov z tabuľky.
 | Otvoriť prehľadnú tabuľku v Exceli | `katalog.xlsx` — hárky **Best** a **Full** |
 | Stiahnuť tabuľku CSV | [CSV — `best-measurements.csv`](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.csv) |
 | Pracovať s bodovou vrstvou v QGIS alebo inom mapovom programe | `best-measurements.geojson` alebo `best-measurements.shp.zip` |
-| Analyzovať celú históriu meraní | `katalog.gpkg` — vrstvy Best a celej histórie; `katalog.dump` — úplná databáza PostgreSQL |
+| Analyzovať celú históriu meraní | `katalog.gpkg` — vrstvy Best a celej histórie so sektorom každého merania; `katalog.dump` — úplná databáza PostgreSQL |
 
 Dump a GeoPackage sa týkajú vydaní po migrácii na PostgreSQL. Staršie balíky
 obsahujú úplnú databázu ako `katalog.sqlite.zip`.

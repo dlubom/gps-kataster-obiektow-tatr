@@ -1,0 +1,57 @@
+schema_version: 1
+id: O-0776
+category: jaskinia_otwor
+name_local: Nyża w Depresji Strzebońskiego
+cave_id: C-0943
+membership_ordinal: 1
+id_assignment:
+  method: auto
+  assigned_from_measurement_id: m-001
+  assigned_prefix: MLZ
+  prefix_override_reason: null
+external_refs:
+- system: TPN
+  ref_type: source_globalid
+  external_id: '{3EDD58B4-5F56-44FD-AD00-33CC9E44A795}'
+  scope: object
+  notes: TPN GLOBALID belongs to the object/source feature.
+measurements:
+- id: m-001
+  input_srid: 4326
+  input_x: 19.919942309533834
+  input_y: 49.24611541913636
+  elevation_m: 1615.005119
+  elevation_datum: unknown
+  elevation_source: source_record
+  horizontal_accuracy_m: null
+  vertical_accuracy_m: null
+  source: TPN
+  source_ref: TPN:{3EDD58B4-5F56-44FD-AD00-33CC9E44A795}
+  observed_date: '2023-12-17'
+  source_date: '2023-12-17'
+  method: source_record
+  device: null
+  tags:
+  - tpn
+  verification_status: nieweryfikowany
+  verified_by: null
+  verified_at: null
+  notes: 'TPN source-record measurement imported after operator review; not field-verified.
+
+    TPN WER_LOK: 23-09-2023 FF, NMT
+
+    TPN UWAGI: Dane morfometryczne orientacyjne'
+  created_at: '2026-05-16T10:22:52Z'
+  created_by: importer:tpn
+best_measurement:
+  mode: auto
+  reason: null
+  updated_at: '2026-05-16T10:22:52Z'
+  updated_by: importer:tpn
+attachments: []
+bibliography_status: unknown
+notes: Imported from TPN source record after operator review.
+created_at: '2026-05-16T10:22:52Z'
+created_by: importer:tpn
+updated_at: '2026-10-15T13:16:44Z'
+updated_by: maintenance:PBI-082

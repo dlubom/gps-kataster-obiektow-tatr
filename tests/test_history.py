@@ -80,7 +80,7 @@ def test_yaml_git_baseline_protects_native_source_not_derived_read_model(baselin
     import yaml
     from export_test_support import write_yaml
 
-    path = root / "data/objects/KSW/KSW-0001.yml"
+    path = root / "data/objects/O/O-0219.yml"
     obj = yaml.safe_load(path.read_text())
     m = obj["measurements"][0]
     m.pop("lat")
@@ -120,7 +120,8 @@ def test_history_rejects_reordering_but_allows_same_id_on_another_object(baselin
     original.objects[0].data["measurements"].append(m)
     candidate = deepcopy(original)
     extra = deepcopy(candidate.objects[0])
-    extra.data["id"] = "KSW-9999"
+    extra.data["id"] = "O-9999"
+    del extra.data["id_assignment"]["assigned_prefix"]
     candidate = replace(candidate, objects=(*candidate.objects, extra))
     assert compare_history(original, candidate) == ()
     candidate.objects[0].data["measurements"].reverse()
@@ -229,7 +230,7 @@ def test_incomplete_or_mixed_git_baseline_fails_closed(baseline, damage):
     root, _, dataset = baseline
     if not damage.startswith("legacy-"):
         write_canonical_history_source(root / "data")
-        path = root / "data/objects/KSW/KSW-0001.yml"
+        path = root / "data/objects/O/O-0219.yml"
         if damage == "yaml-no-measurements":
             obj = yaml.safe_load(path.read_text())
             obj["measurements"] = []
@@ -281,7 +282,7 @@ def test_accepted_geometry_edit_remains_readable_as_next_git_baseline(baseline, 
     import yaml
     from export_test_support import write_yaml
 
-    path = root / "data/objects/KSW/KSW-0001.yml"
+    path = root / "data/objects/O/O-0219.yml"
     obj = yaml.safe_load(path.read_text())
     m = obj["measurements"][0]
     m.pop("lat")
@@ -311,7 +312,7 @@ def test_accepted_geometry_edit_remains_readable_as_next_git_baseline(baseline, 
         ).strip()
 
     accepted = commit("Canonical YAML baseline")
-    path = root / "data/objects/KSW/KSW-0001.yml"
+    path = root / "data/objects/O/O-0219.yml"
     key = "input_x" if "input_x:" in path.read_text() else "lon"
     path.write_text(path.read_text().replace(f"{key}: {x}", f"{key}: +{x}"))
     with open_catalog(root / "data") as catalog:
@@ -340,7 +341,7 @@ def test_loader_and_git_baseline_reject_unsupported_geometry(baseline, geometry)
 
     root, _, dataset = baseline
     write_canonical_history_source(root / "data")
-    path = root / "data/objects/KSW/KSW-0001.yml"
+    path = root / "data/objects/O/O-0219.yml"
     obj = yaml.safe_load(path.read_text())
     obj["measurements"][0].pop("lat")
     obj["measurements"][0].pop("lon")
@@ -511,3 +512,170 @@ def test_git_blob_in_place_of_data_is_a_controlled_baseline_error(tmp_path, inte
         assert "HISTORY_BASELINE_UNAVAILABLE" in result.stdout + result.stderr
         assert "Traceback" not in result.stdout + result.stderr
     assert output.read_bytes() == b"previous verified dump"
+
+
+def test_migration_registry_matches_the_approved_sequence():
+    import csv
+    import hashlib
+
+    content = (ROOT / "config/object-id-migration.csv").read_bytes()
+    assert hashlib.sha256(content).hexdigest() == (
+        "9c78be95066ca151e51af6d934f4193f90a524529e1fd3d7dcd80650e096a280"
+    )
+    pairs = list(csv.reader(content.decode().splitlines()))[1:]
+    assert len({key for key, _ in pairs}) == len(pairs) == 1034
+    assert pairs == [[key, f"O-{i:04d}"] for i, (key, _) in enumerate(sorted(pairs), 1)]
+
+
+def test_changed_migration_table_stops_history_check(baseline, tmp_path, monkeypatch):
+    from gps_kataster_obiektow_tatr import history
+
+    _, _, original = baseline
+    candidate = write_canonical_history_source(tmp_path / "data")
+    monkeypatch.setattr(history, "REPO_ROOT", tmp_path)
+    (tmp_path / "config").mkdir()
+    registry = tmp_path / "config/object-id-migration.csv"
+    registry.write_text("old_object_id,new_object_id\nKSW-0001,O-0001\n")
+    (issue,) = history.compare_history(original, candidate, connection=object())
+    assert issue.code == "HISTORY_BASELINE_UNAVAILABLE"
+    assert issue.path == registry
+
+
+def test_one_way_migration_protects_the_entire_object(tmp_path):
+    from gps_kataster_obiektow_tatr.history import compare_history
+
+    original, candidate = _native_pair(tmp_path)
+    assert compare_history(original, candidate) == ()
+    assert compare_history(candidate, original)[0].code == "HISTORY_OBJECT_DELETED"
+    for field, value in (("id", "O-0220"), ("cave_id", "C-0002"), ("name_local", "Other")):
+        wrong = deepcopy(candidate)
+        wrong.objects[0].data[field] = value
+        assert compare_history(original, wrong)[0].code == "HISTORY_OBJECT_DELETED"
+    candidate.objects[0].data["measurements"][0]["input_x"] += 0.1
+    assert compare_history(original, candidate)[0].code == "HISTORY_OBJECT_DELETED"
+
+
+@pytest.mark.parametrize("change", ["different", "removed", "null"])
+def test_historical_prefix_cannot_be_rewritten_after_migration(tmp_path, change):
+    from gps_kataster_obiektow_tatr.history import compare_history
+
+    original = write_canonical_history_source(tmp_path / "data")
+    candidate = deepcopy(original)
+    assignment = candidate.objects[0].data["id_assignment"]
+    if change == "removed":
+        del assignment["assigned_prefix"]
+    else:
+        assignment["assigned_prefix"] = "STR" if change == "different" else None
+    (issue,) = compare_history(original, candidate)
+    assert issue.code == "HISTORY_ASSIGNED_PREFIX_CHANGED"
+    assert issue.path == candidate.objects[0].path
+    assert "O-0219" in issue.description and "KSW" in issue.description
+
+
+def test_new_object_cannot_inherit_a_prefix_or_acquire_one_later(tmp_path):
+    from gps_kataster_obiektow_tatr.history import compare_history
+
+    initial = write_canonical_history_source(tmp_path / "data")
+    empty = replace(initial, objects=())
+    clean = deepcopy(initial)
+    del clean.objects[0].data["id_assignment"]["assigned_prefix"]
+    assert compare_history(empty, clean) == ()
+    for baseline in (empty, clean):
+        (issue,) = compare_history(baseline, initial)
+        assert issue.code == "HISTORY_ASSIGNED_PREFIX_CHANGED"
+
+
+def test_legacy_migration_retains_original_prefix(baseline, tmp_path):
+    from gps_kataster_obiektow_tatr.history import compare_history
+
+    _, _, legacy = baseline
+    current = write_canonical_history_source(tmp_path / "data")
+    assert compare_history(legacy, current) == ()
+    current.objects[0].data["id_assignment"]["assigned_prefix"] = "STR"
+    (issue,) = compare_history(legacy, current)
+    assert issue.code == "HISTORY_ASSIGNED_PREFIX_CHANGED"
+
+
+def _native_pair(tmp_path):
+    current = write_canonical_history_source(tmp_path / "data")
+    measurement = current.objects[0].data["measurements"][0]
+    measurement.update(
+        input_srid=4326, input_x=measurement.pop("lon"), input_y=measurement.pop("lat")
+    )
+    before = deepcopy(current)
+    before.objects[0].data["id"] = "KSW-0001"
+    return before, current
+
+
+@pytest.mark.parametrize("value", ["STR", None, "removed"])
+def test_first_yaml_v2_migration_reports_actual_historical_prefix(tmp_path, value):
+    from gps_kataster_obiektow_tatr.history import compare_history
+
+    before, current = _native_pair(tmp_path)
+    assignment = current.objects[0].data["id_assignment"]
+    if value == "removed":
+        del assignment["assigned_prefix"]
+    else:
+        assignment["assigned_prefix"] = value
+    (issue,) = compare_history(before, current)
+    assert issue.code == "HISTORY_ASSIGNED_PREFIX_CHANGED"
+    assert issue.path == current.objects[0].path
+    assert 'O-0219: id_assignment.assigned_prefix must remain "KSW"' in issue.description
+
+
+def test_git_history_accepts_append_before_migration_but_protects_the_transition(
+    tmp_path, monkeypatch
+):
+    from export_test_support import write_yaml
+
+    from gps_kataster_obiektow_tatr import history
+
+    before, current = _native_pair(tmp_path)
+    root = tmp_path / "accepted"
+    shutil.copytree(tmp_path / "data", root / "data")
+    (root / "data/objects/O/O-0219.yml").unlink()
+    source = root / "data/objects/KSW/KSW-0001.yml"
+    source.parent.mkdir()
+    for folder in ("relations", "publications"):
+        (root / "data" / folder / ".gitkeep").touch()
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+
+    def commit(record, message):
+        write_yaml(source, record)
+        git("add", "data")
+        git(
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "-qm",
+            message,
+        )
+        return git("rev-parse", "HEAD")
+
+    git("init", "-q")
+    old = before.objects[0].data
+    earlier = commit(old, "Before correction")
+    obj = current.objects[0].data
+    for data in (old, obj):
+        data["measurements"].append(dict(data["measurements"][0], id="m-002", input_x=19.82))
+        data["best_measurement"].update(mode="manual", measurement_id="m-002", reason="Correction")
+    migration_base = commit(old, "Accepted migration source")
+    monkeypatch.setattr(history, "_MIGRATION_BASE", migration_base)
+
+    def check(ref):
+        return history.check_history(ref, current, repo_root=root)
+
+    assert check(earlier) == ()
+    assert check("HEAD") == ()
+    obj["measurements"][0]["input_x"] += 1
+    assert check(earlier)[0].code == "HISTORY_MEASUREMENT_CHANGED"
+    obj["measurements"][0] = deepcopy(old["measurements"][0])
+    obj["measurements"].reverse()
+    assert check(earlier)[0].code == "HISTORY_ORDER_CHANGED"
+    obj["measurements"].reverse()
+    obj["name_local"] = "Substitution"
+    assert check(migration_base)[0].code == "HISTORY_OBJECT_DELETED"

@@ -8,6 +8,30 @@ wersjonowanie od `v1.0.0` stosuje [Semantic Versioning](https://semver.org/).
 
 ## [Niewydane]
 
+## [v3.0.0] - 2026-12-18
+
+### Zmieniono
+
+- Obiekty mają teraz stałe ID od `O-0001` do `O-1034`, niezależne od sektora. Przy łączeniu
+  danych z wersją 2.1.3 użyj [tabeli 1034 przypisań](https://github.com/dlubom/gps-kataster-obiektow-tatr/blob/v3.0.0/config/object-id-migration.csv).
+  Zachowano ID jaskiń, pomiary, ich kolejność, źródła i wybór Best.
+  Publiczny `data_schema_version` wynosi 2. Nowe obiekty nie wymagają
+  historycznego prefiksu. Kontrola historii chroni dawny kod i odrzuca
+  jego dopisanie do nowych obiektów. Wycofano ostrzeżenie `OBJECT_PREFIX_MISMATCH`.
+
+### Poprawiono
+
+- Kontrola historii rozpoznaje pomiary dopisane między starszą rewizją Git
+  a v2.1.3. Przy migracji błędny prefiks wskazuje dawną wartość i nowe ID.
+- Propozycja ID uwzględnia też pliki O poza właściwym podkatalogiem i zgłasza
+  ich ścieżki.
+
+### Dodano
+
+- Warstwy `best` i `measurements` w `katalog.gpkg` zawierają teraz na końcu
+  `sector_code` i `sector_name` według położenia każdego pomiaru w PostGIS.
+  Wybór ręczny Best zachowuje sektor wskazanego pomiaru.
+
 ## [v2.1.3] - 2026-11-16
 
 ### Poprawiono

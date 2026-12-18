@@ -107,7 +107,7 @@ Zasada V1:
 | `category` | enum | `jaskinia_otwor` \| `ponor` \| `wywierzysko` \| `sztolnia` \| `inne`. |
 | `name_local` | string, opt | Robocza nazwa lokalna obiektu terenowego. W V1 bez rozbudowanego modelu aliasów. |
 | `cave_id` | FK → `Jaskinia`, opt | Dla `jaskinia_otwor` zalecane, jeśli znana jest jaskinia / pozycja katalogowa. |
-| `id_assignment` | object | Informacja, jak przydzielono ID i prefix. |
+| `id_assignment` | object | Informacja o przydziale ID i jego historii. |
 | `external_refs` | lista `ExternalReference` | Referencje punktowe / otworowe, np. TPN `GLOBALID`. |
 | `measurements` | lista `Pomiar` | Pełna historia pomiarów i ustaleń dla obiektu. |
 | `best_measurement` | object | Tryb i wskazanie najlepszego aktualnego pomiaru. |
@@ -129,10 +129,10 @@ Dopuszczalne wartości:
 
 | Pole | Wartości | Znaczenie |
 |---|---|---|
-| `method` | `auto` \| `manual` | Czy prefix wynikał z algorytmu point-in-polygon, czy został wybrany ręcznie. |
+| `method` | `auto` \| `manual` | Sposób nadania ID. |
 | `assigned_from_measurement_id` | string | Pomiar użyty do nadania ID. |
-| `assigned_prefix` | string | Prefix utrwalony w ID. |
-| `prefix_override_reason` | string, opt | Wymagane, jeśli `method = manual` albo prefix nie zgadza się z aktualnym najlepszym pomiarem. |
+| `assigned_prefix` | string, opt | Historyczny kod ze starego ID. Pomiń dla nowych obiektów. |
+| `prefix_override_reason` | string, opt | Uzasadnienie wymagane przy nadaniu ręcznym. |
 
 ### 4.2 `Jaskinia`
 
@@ -329,7 +329,7 @@ Szczegółowa semantyka relacji, rozstrzyganie duplikatów i merge/split obiekt�
 Layout plików:
 
 ```text
-data/attachments/{PREFIX}/{PREFIX}-{NNNN}/...
+data/attachments/O/O-{NNNN}/...
 ```
 
 W V1 dopuszczamy trzymanie małych załączników w repo. Decyzja o Git LFS albo object storage zostaje na później.
@@ -360,29 +360,11 @@ statusu. Pochodzenie współrzędnych pozostaje na pomiarze.
 
 ### 5.1 Format ID
 
-```text
-{PREFIX}-{NNNN}
-```
+Wszystkie obiekty mają wspólną numerację od `O-0001` do `O-9999`, następnie
+`O-10000` i dalej. ID jest niezależne od kategorii, lokalizacji i jaskini.
+`C-…` identyfikuje jaskinię, a para `(object_id, measurement_id)` pomiar.
 
-- `PREFIX` — 2–3 znaki alfabetyczne, uppercase ASCII.
-- `NNNN` — licznik zero-padded do 4 cyfr.
-- Po przekroczeniu `9999` rozszerzamy licznik do 5+ cyfr bez renumeracji wcześniejszych ID.
-- Licznik jest unikatowy w obrębie prefixu.
-- Kategoria obiektu nie jest częścią ID.
-
-Przykłady:
-
-| ID | Interpretacja |
-|---|---|
-| `CHZ-0001` | Obiekt #1 w Dolinie Chochołowskiej-Zachód. |
-| `KSW-0042` | Obiekt #42 w Dolinie Kościeliskiej-Wschód. |
-| `LEJ-0003` | Obiekt #3 w Dolinie Lejowej. |
-| `PL-0007` | Obiekt #7 w Polsce poza polygonami dolin. |
-| `SK-0001` | Obiekt #1 po stronie słowackiej. |
-
-ID raz utrwalone nigdy się nie zmienia.
-
-### 5.2 Tabela prefixów
+### 5.2 Kody sektorów
 
 Źródło prawdy: `config/prefixes.yml`.
 
@@ -409,59 +391,35 @@ ID raz utrwalone nigdy się nie zmienia.
 | Polska — backup | `PL` |
 | Słowacja — backup | `SK` |
 
-### 5.3 Algorytm przydzielania prefixu
+### 5.3 Przydzielanie ID i ustalanie sektora
 
-Wejście: współrzędne `(lat, lon)` w WGS84.
+`scripts/assign_id.py lat lon` sprawdza położenie i proponuje kolejny numer
+z jednego licznika dla `data/objects/`. Wykorzystuje `IdSequence` i nazwy plików
+`.yml`, `.yaml` lub `.sql`. Uwzględnia też numery znalezione poza właściwym
+podkatalogiem `O/` i ostrzega o ich położeniu. Nie wypełnia luk i nie zapisuje rezerwacji.
+Sektor podaje oddzielnie. Punkt poza PL i SK jest błędem, a położenie
+poza sektorami dolin w PL lub SK wymaga sprawdzenia. Wiążące przypisanie
+każdego pomiaru w eksporcie pochodzi z `v_measurement_regions` (§12).
 
-Przed przydzieleniem prefixu punkt musi przejść podstawową walidację geograficzną: musi leżeć w granicach Polski albo Słowacji. Punkt poza obiema granicami jest błędem danych.
+### 5.4 Historia identyfikatorów
 
-1. Reprojekcja do EPSG:2180.
-2. Point-in-polygon na `data/shapes/doliny.shp`.
-3. Pierwszy dopasowany polygon → prefix z `config/prefixes.yml`.
-4. Jeśli punkt jest poza dolinami, test na `data/shapes/granica_polski.shp` → `PL`.
-5. Jeśli punkt jest poza Polską, test na `data/shapes/granica_slowacji.shp` → `SK`.
-6. Jeśli brak dopasowania do Polski i Słowacji, jest to błąd danych.
-7. Jeśli punkt leży w Polsce albo Słowacji, ale poza polygonami dolin tatrzańskich, ID nie jest przydzielane automatycznie. W V1 jest to warning wymagający ręcznego rozstrzygnięcia albo poprawy danych.
+[Zatwierdzona tabela](config/object-id-migration.csv) obejmuje 1034 obiekty
+z v2.1.3, uporządkowane jednorazowo według pełnych dawnych identyfikatorów ASCII.
+Nie przeliczamy jej dla kolejnych wersji. Przy pierwszym przejściu kontrola
+historii dopasowuje stare i nowe rekordy, sprawdza dane źródłowe i kolejność
+pomiarów. Dalej identyfikator pozostaje stały również po zmianie Best, granic,
+kategorii i przynależności do jaskini. Identyfikatorów nie używa się ponownie.
 
-### 5.4 Niezmienność ID
+Przy migracji z v2.1.3 dopasowane rekordy mogą różnić się wyłącznie ID.
+Dla wcześniejszych rewizji, których pochodzenie potwierdza historia Git,
+sprawdzamy zachowanie pomiarów i ich kolejności z uwzględnieniem późniejszych
+korekt dopisanych do historii. W obu przypadkach kontrolę dawnego prefiksu
+wykonujemy po dopasowaniu ID.
 
-ID raz utrwalone nie zmienia się, nawet jeśli:
-
-- obiekt zostanie przeklasyfikowany,
-- późniejszy pomiar wskaże inną dolinę,
-- pierwszy pomiar był błędny,
-- shapefile dolin zostanie zaktualizowany,
-- obiekt okaże się powiązany z inną jaskinią.
-
-Zmiana prefixu jest dopuszczalna wyłącznie przed pierwszym utrwaleniem ID, w trybie draft.
-
-### 5.5 Prefix mismatch
-
-Walidacja prefixu nie może łamać zasady niezmienności ID.
-
-Zasady:
-
-- dla nowego obiektu prefix powinien zgadzać się z pomiarem użytym do nadania ID,
-- dla istniejącego obiektu niezgodność prefixu z aktualnym najlepszym pomiarem jest ostrzeżeniem, nie twardym błędem,
-- jeśli prefix został nadany ręcznie albo świadomie pozostaje niezgodny z aktualną lokalizacją, wymagane jest `id_assignment.prefix_override_reason`,
-- build może generować flagę `prefix_location_mismatch` w bazie i raportach walidacji.
-
-### 5.6 Przydzielanie kolejnego numeru
-
-W V1 zakładamy mały zespół i praktycznie jedną osobę wprowadzającą dane.
-
-Zasada V1:
-
-- `scripts/assign_id.py lat lon` proponuje prefix i kolejny wolny numer,
-- numer to największy zajęty + 1, bez wypełniania luk; dla obiektów pliki
-  są odczytywane z `data/objects/{PREFIX}/`,
-- `assign_id` korzysta z `IdSequence`; adapter nazw rozpoznaje pliki `.yml`,
-  `.yaml`, `.sql`, ignorując katalogi udające plik ID. Propozycja nie zapisuje
-  YAML ani trwałych rezerwacji; wycofane ID nie mają osobnego rejestru (issue #33),
-- konflikt ID jest wykrywany przez walidator jako błąd,
-- nie wprowadzamy osobnego pliku liczników ani bota nadającego ID.
-
-Jeżeli zespół się powiększy, temat wraca w kolejnej wersji.
+Kontrola historii zachowuje pole `id_assignment.assigned_prefix` z zaakceptowanej
+rewizji Git. Zmiana lub usunięcie dawnego kodu oraz wpisanie pola do obiektu,
+który go nie miał, powodują błąd `HISTORY_ASSIGNED_PREFIX_CHANGED`.
+Nowe obiekty pomijają to pole. Bieżący sektor Best ustalamy niezależnie.
 
 ---
 
@@ -693,7 +651,7 @@ ręcznie stosowanych do długowiecznej instancji. Edycja odbywa się przez PR.
 schema/catalog.sql        typy, constraints, tabele i widoki
 config/prefixes.yml        konfiguracja regionów
  data/                    dane źródłowe
- ├── objects/PREFIX/*.yml  obiekt i jego pełna historia
+ ├── objects/O/*.yml  obiekt i jego pełna historia
  ├── caves/*.yml           jaskinie i referencje
  ├── publications/*.yml    bibliografia
  ├── relations/*.yml       relacje obiektów
@@ -794,7 +752,7 @@ Błędy blokujące obejmują:
 - nieudane odtworzenie albo odczyt eksportu.
 
 Ostrzeżenia zachowują istniejące znaczenie: nieznana dokładność/źródło,
-punkt poza dolinami, rozbieżny prefix, odległe pomiary, brak przypisanej
+punkt poza dolinami, odległe pomiary, brak przypisanej
 jaskini, niewłaściwy poziom referencji PIG/NR_INWENT i odrzucony fallback.
 Jawne `unknown` bibliografii jest raportowane bez blokowania wpisu.
 
@@ -804,8 +762,7 @@ jego otworu nie należy do doliny. Pierwszy pasujący `boundaries.ordinal`
 wygrywa: doliny w kolejności źródła, następnie PL, potem SK. Brak regionu
 to `MEASUREMENT_OUTSIDE_PL_SK` (error), region kraju bez doliny to
 `MEASUREMENT_OUTSIDE_VALLEYS` (warning). Kontrola obejmuje każdy pomiar.
-`OBJECT_PREFIX_MISMATCH` (warning) porównuje trwałe ID z regionem wybranego
-Best, także manual. `MEASUREMENT_DISTANCE_OUTLIER` (warning) dotyczy par
+`MEASUREMENT_DISTANCE_OUTLIER` (warning) dotyczy par
 pomiarów obiektu odległych o więcej niż 100 m w EPSG:2180.
 API walidacji nie przyjmuje zastępczego resolvera. Resolver Pythona pozostaje
 przy propozycji nowego ID przez `assign_id`, przed istnieniem obiektu.
@@ -863,6 +820,21 @@ GeoPackage jest pochodnym plikiem do GIS. Warstwa `best` zawiera wybrane
 pomiary, a `measurements` pełną historię. Obie warstwy mają geometrię
 dwuwymiarową Point w EPSG:2180. Wysokość i datum są osobnymi atrybutami.
 Pełny model relacyjny, w tym bibliografia, jest dostępny w dumpie.
+
+### Sektor geograficzny pomiaru
+
+Ostatnie dwie kolumny warstw `best` i `measurements`, także pustych, to
+`sector_code TEXT` i `sector_name TEXT` (w tej kolejności). Dla każdego
+`(object_id, measurement_id)` źródłem jest `v_measurement_regions`.
+`ST_Covers` uwzględnia brzegi poligonu i jego otworów, a przy kilku
+dopasowaniach wygrywa najniższe `boundaries.ordinal`.
+
+Dolina dostarcza `prefix` i `name`, np. `KSW` i „Dolina Kościeliska - Wschód”.
+Poza dolinami obowiązują pary `PL` – „Polska poza sektorami” i
+`SK` – „Słowacja poza sektorami”. Punkt poza zasięgiem nadal blokuje build.
+Każdy pomiar historii ma własny sektor. W `best` jest on identyczny jak
+w wybranym wierszu historii, również po wyborze ręcznym. Prefiks `object_id`
+i `assigned_prefix` nie uczestniczą w przypisaniu.
 
 ### Tabele katalogowe GeoPackage
 
@@ -999,7 +971,8 @@ wynika z regionu wskazanego Best w `v_measurement_regions`: PostGIS stosuje
 na zewnętrznych granicach i granicach otworów w poligonach. `Catalog.dataset()`
 przenosi regiony osobno od rekordów YAML, a `ExportData` wybiera region manual
 albo auto Best. Build i standalone GPX nie uruchamiają resolvera Pythona.
-Region jest wewnętrzną daną sterującą; nie dodaje kolumn CSV, Full ani GeoPackage.
+Pola sektora są publiczne wyłącznie w warstwach punktowych GeoPackage.
+Grupowanie GPX i schematy pozostałych eksportów pozostają bez zmian.
 Trwałe ID i propozycja auto nie zastępują regionu wskazanego manual Best.
 Wschód/zachód każdej doliny pozostają razem. Mapowanie grup opisuje
 `docs/release_artifacts.md`. Waypointy zachowują wszystkie pola pełnego GPX;
@@ -1083,7 +1056,7 @@ Zadania:
 - przyjmuje `lat lon`,
 - wylicza EPSG:2180,
 - wykonuje point-in-polygon,
-- proponuje prefix,
+- pokazuje kod sektora,
 - znajduje kolejny wolny numer,
 - wypisuje proponowane ID.
 
@@ -1148,7 +1121,7 @@ Wymagane testy V1:
 - testy odczytu i walidacji katalogu YAML,
 - testy JSON Schema,
 - testy konwersji WGS84 ↔ EPSG:2180,
-- testy point-in-polygon i przydzielania prefixu,
+- testy point-in-polygon i przydzielania ID,
 - testy `best_measurement` w trybie `auto` i `manual`,
 - testy wykrywania błędów i warningów walidatora,
 - testy PostgreSQL/PostGIS oraz odtworzenia dumpa i GeoPackage na małych fixture’ach,
@@ -1165,7 +1138,6 @@ tests/fixtures/
   invalid-duplicate-id.yml
   invalid-coordinates.yml
   object-on-border.yml
-  object-with-prefix-mismatch.yml
   object-with-manual-best.yml
 ```
 
@@ -1173,7 +1145,7 @@ Testy mutacyjne są szczególnie wskazane dla logiki, której błąd mógłby ci
 
 - wybór najlepszego pomiaru,
 - walidacja spójności współrzędnych,
-- przypisanie prefixu,
+- przypisanie sektora,
 - rozróżnienie error/warning,
 - mapowanie referencji TPN/PIG.
 

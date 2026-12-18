@@ -51,12 +51,12 @@ def test_asymmetric_cave_membership_blocks_dump_before_writes(tmp_path, damage):
     elif damage == "no-cave-id":
         obj = _valid_object()
         obj["cave_id"] = None
-        _write_yaml(data_dir / "objects/KSW/KSW-0001.yml", obj)
+        _write_yaml(data_dir / "objects/O/O-0001.yml", obj)
         code = "objects_check"
     else:
         cave = _valid_cave()
         cave["id"] = "C-0002"
-        cave["object_ids"] = ["KSW-0001"]
+        cave["object_ids"] = ["O-0001"]
         _write_yaml(data_dir / "caves/C-0002.yml", cave)
         code = "Canonical YAML must not contain computed membership"
     source_before = {p: p.read_bytes() for p in data_dir.rglob("*") if p.is_file()}
@@ -92,7 +92,7 @@ def test_relinked_cave_membership_matches_dump_and_yaml(tmp_path):
     cave = _valid_cave()
     cave.update(id="C-0002")
     _write_yaml(data_dir / "caves/C-0002.yml", cave)
-    object_path = data_dir / "objects/KSW/KSW-0001.yml"
+    object_path = data_dir / "objects/O/O-0001.yml"
     obj = yaml.safe_load(object_path.read_text())
     obj.update(cave_id="C-0002", membership_ordinal=1)
     _write_yaml(object_path, obj)
@@ -101,18 +101,18 @@ def test_relinked_cave_membership_matches_dump_and_yaml(tmp_path):
     with restore_dump(output) as restored:
         dataset = restored.dataset()
         assert [(r.data["id"], r.data.get("cave_id")) for r in dataset.objects] == [
-            ("KSW-0001", "C-0002")
+            ("O-0001", "C-0002")
         ]
         assert {r.data["id"]: r.data["object_ids"] for r in dataset.caves} == {
             "C-0001": [],
-            "C-0002": ["KSW-0001"],
+            "C-0002": ["O-0001"],
         }
         assert sum(len(r.data["measurements"]) for r in dataset.objects) == 2
         from sql_test_support import read_record
 
         for r in dataset.caves:
             assert "object_ids" not in read_record(data_dir / f"caves/{r.data['id']}.yml")
-        source_object = read_record(data_dir / "objects/KSW/KSW-0001.yml")
+        source_object = read_record(data_dir / "objects/O/O-0001.yml")
         assert source_object["cave_id"] == "C-0002"
         assert source_object["membership_ordinal"] == 1
 
@@ -126,7 +126,7 @@ def test_duplicate_local_measurement_id_blocks_dump_before_writes(tmp_path, vari
     path = output / "katalog.dump"
     build_database(**baseline, data_dir=data_dir, output_path=path)
     before = path.read_bytes()
-    source = data_dir / "objects/KSW/KSW-0001.yml"
+    source = data_dir / "objects/O/O-0001.yml"
     obj = yaml.safe_load(source.read_text())
     duplicate = deepcopy(obj["measurements"][1])
     if variant == "coordinates":
@@ -254,7 +254,7 @@ def test_build_database_rejects_invalid_yaml(tmp_path: Path) -> None:
     object_data["best_measurement"].update(
         mode="manual", measurement_id="m-999", reason="Invalid manual selection"
     )
-    _write_yaml(data_dir / "objects" / "KSW" / "KSW-0001.yml", object_data)
+    _write_yaml(data_dir / "objects" / "O" / "O-0001.yml", object_data)
     _write_yaml(data_dir / "caves" / "C-0001.yml", _valid_cave())
 
     with pytest.raises(ValueError, match="best_policy_object_id_manual_measurement_id_fkey"):
