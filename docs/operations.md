@@ -50,9 +50,17 @@ faktycznie wybranego Best; brak/nieznany region i grupa ponad 500 punktów dają
 Walidacja geografii korzysta wyłącznie z `v_geography_issues` w PostGIS;
 API walidatora nie przyjmuje `prefix_resolver`. Wszystkie pomiary są
 sprawdzane względem regionów: poza zasięgiem to error, poza dolinami w PL/SK
-to warning. Rozbieżność trwałego prefixu z wybranym Best (także manual)
-i odległość par pomiarów ponad 100 m pozostają warningami z lokalizacją
-w pliku źródłowym. Resolver Pythona nadal obsługuje propozycje nowych ID.
+to warning. Odległość par pomiarów ponad 100 m nadal daje ostrzeżenie.
+`uv run python scripts/assign_id.py LAT LON` pokazuje sektor i proponuje
+numer o jeden większy od maksymalnego w `data/objects/O/`. Nie rezerwuje
+numeru. Przed scaleniem sprawdź kolizje względem aktualnej gałęzi main.
+Przy dodawaniu obiektu pomiń `assigned_prefix`. W dotychczasowych rekordach
+to informacja o pochodzeniu dawnego klucza.
+
+[Rejestr zmiany ID](../config/object-id-migration.csv) obejmuje wszystkie
+obiekty v2.1.3. Zachowaj jego treść. Tylko przy przejściu ze starych ID
+bramka historii dopasowuje zaakceptowane pary przed kontrolą pomiarów.
+Dla kolejnych zmian O → O porównanie opiera się bezpośrednio na kluczach.
 
 Samodzielne CLI (`validate.py`, `build_release_artifacts.py`) także uruchamiają
 zarządzany kontener, jeśli `KATASTER_DATABASE_URL` nie jest ustawiony. Do
@@ -320,7 +328,7 @@ zmiany modelu, YAML lub `best`. [Źródła i ograniczenia](asdlc/verification/PB
 
 Katalog wymaga znacznika `data/catalog.json` z `format: postgresql-yaml`
 i `schema_version: 2` oraz katalogów `objects`, `caves`, `relations` i
-`publications`. Obiekty zapisuje się w `objects/PREFIX/ID.yml`, pozostałe
+`publications`. Obiekty zapisuje się w `objects/O/O-0001.yml`, pozostałe
 encje w odpowiednich katalogach jako `ID.yml`; rozszerzenie `.yaml` także
 jest obsługiwane i zachowywane przy edycji. Puste katalogi zachowują
 `.gitkeep`. Jeden plik zawiera encję, jej pomiary, referencje i załączniki.
@@ -419,7 +427,7 @@ Nowa metoda nie zmienia statusu weryfikacji, priorytetu auto ani manual best.
 
 ## Dodanie recznego pomiaru
 
-1. Otwórz `data/objects/{PREFIX}/{OBJECT_ID}.yml`. Dopisz pozycję na końcu
+1. Otwórz `data/objects/O/{OBJECT_ID}.yml`. Dopisz pozycję na końcu
    listy `measurements` i nadaj jej kolejne wolne lokalne `id` (`m-NNN`).
 2. Podaj `input_srid` (4326 albo 2180) oraz `input_x` i `input_y`. Dla 4326
    X to długość, Y to szerokość. Dla 2180 X to easting, Y to northing.
@@ -508,7 +516,7 @@ catalogue_demo_dir="$(mktemp -d)"
 cp -R data "$catalogue_demo_dir/data"
 ```
 
-W kopii `objects/KSW/KSW-0001.yml` dopisz pomiar na końcu `measurements`
+W kopii `objects/O/O-0219.yml` dopisz pomiar na końcu `measurements`
 i nadaj mu nowe lokalne `m-NNN`. Dodaj w `notes` informację o ćwiczeniu,
 wartości testowe, datę i pochodzenie zgodnie z regułami powyżej.
 
@@ -568,7 +576,7 @@ ktorej ciche zepsucie mogloby uszkodzic katalog danych:
 
 - wybor najlepszego pomiaru,
 - przeliczanie i walidacja wspolrzednych,
-- przypisanie prefixu,
+- przypisanie sektora,
 - rozroznienie `error` / `warning` w walidatorze.
 
 Konfiguracja `mutmut` znajduje sie w `pyproject.toml` i ogranicza zakres do

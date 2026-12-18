@@ -6,6 +6,8 @@
 
 **[Download GPS points — GPX](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.gpx)** · [All files and release notes](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest)
 
+Each object has a permanent ID such as `O-0001` independent of its sector. Use the [ID mapping](config/object-id-migration.csv) to join older records. Cave IDs (`C-…`) are unchanged.
+
 ## What you will find here
 
 Coordinates of cave entrances and adits in the Tatras, with their sources

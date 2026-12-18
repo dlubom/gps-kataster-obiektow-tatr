@@ -9,7 +9,9 @@ Bieżące wejścia wymagają katalogów `objects`, `caves`, `relations` i
 Program obejmuje odczyt, walidację i eksporty. Zakończone importery,
 propozycje zmian, writer YAML, profiler i jednorazowe naprawy są usunięte.
 Pobieranie źródeł TPN/NMT i przydzielanie ID pozostają dostępne.
-Nie wprowadzono rejestru wycofanych ID ani nowych wyjątków ochrony historii.
+Obiekty mają globalne ID O. [Tabela migracji](../../config/object-id-migration.csv)
+łączy 1034 dawne ID z ich następcami. Numery sektorowe w opisach źródeł
+poniżej dotyczą pierwotnych danych. Sektor Best wynika z położenia pomiaru.
 
 Eksporty korzystają ze wspólnego, niezmiennego `ExportData`; historyczny
 pomiar nie dziedziczy braków z Best. Geografię katalogu sprawdza PostGIS.

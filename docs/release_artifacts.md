@@ -284,7 +284,7 @@ Pliki są w lokalnym buildzie, podglądzie PR i wydaniach.
 Pola:
 
 - `metadata_schema_version`,
-- `data_schema_version`,
+- `data_schema_version` równe 2 dla identyfikatorów `O-…`,
 - `generated_at`,
 - `counts.objects`,
 - `counts.caves`,

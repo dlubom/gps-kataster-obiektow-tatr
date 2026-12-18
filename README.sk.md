@@ -6,6 +6,8 @@
 
 **[Stiahnuť GPS body — GPX](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.gpx)** · [Všetky súbory a popis vydania](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest)
 
+Každý objekt má trvalé ID, napr. `O-0001`, nezávislé od sektora. Na prepojenie so staršími údajmi použite [prevodovú tabuľku](config/object-id-migration.csv). ID jaskýň (`C-…`) sa nemenia.
+
 ## Čo tu nájdete
 
 Súradnice jaskynných vchodov a štôlní v Tatrách spolu so zdrojmi údajov

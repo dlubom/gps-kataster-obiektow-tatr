@@ -6,6 +6,8 @@
 
 **[Pobierz punkty GPS — GPX](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest/download/best-measurements.gpx)** · [Wszystkie pliki i opis wydania](https://github.com/dlubom/gps-kataster-obiektow-tatr/releases/latest)
 
+Każdy obiekt ma trwałe ID `O-0001` niezależne od sektora. Do łączenia ze starszymi danymi służy [tabela zmiany ID](config/object-id-migration.csv). ID jaskiń `C-…` pozostają bez zmian.
+
 ## Co tu znajdziesz
 
 Współrzędne otworów jaskiń i sztolni w Tatrach, z informacją o ich
