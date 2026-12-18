@@ -158,6 +158,7 @@ def test_statistics_count_selected_points_separately_from_history(tmp_path: Path
     _write_yaml(data_dir / "objects/O/O-0001.yml", first)
     second = _valid_object()
     second["id"] = "O-0002"
+    del second["id_assignment"]["assigned_prefix"]
     second["membership_ordinal"] = 2
     second["external_refs"] = []
     second["category"] = "sztolnia"
@@ -218,6 +219,8 @@ def test_statistics_use_packaged_method_and_tags_for_each_selected_measurement(
     for number, (method, tags) in enumerate(cases, start=1):
         obj = _valid_object()
         obj["id"] = f"O-{number:04d}"
+        if number > 1:
+            del obj["id_assignment"]["assigned_prefix"]
         obj["membership_ordinal"] = number
         obj["external_refs"] = []
         obj["measurements"][0].update(method=method, tags=tags, source="wlasne")
@@ -309,6 +312,7 @@ def test_excel_preserves_best_and_full_history_with_local_measurement_ids(tmp_pa
     _write_yaml(data_dir / "objects/O/O-0001.yml", first)
     second = _valid_object()
     second["id"] = "O-0002"
+    del second["id_assignment"]["assigned_prefix"]
     second["membership_ordinal"] = 2
     second["external_refs"] = []
     second["measurements"][1]["horizontal_accuracy_m"] = None
@@ -390,7 +394,8 @@ def test_excel_preserves_best_and_full_history_with_local_measurement_ids(tmp_pa
         == first["external_refs"][0]["external_id"]
     )
     assert json.loads(full[0]["Referencje jaskini (JSON)"])[0]["external_id"] == "1094"
-    assert full[0]["Nadany prefiks"] == "KSW"
+    assert full[0]["Nadany prefiks"] == "BIA"
+    assert full[-1]["Nadany prefiks"] is None
     assert full[0]["Utworzył obiekt"] == "dl"
     assert full[0]["Data źródła"] is None
     for sheet, count in ((book["Best"], 2), (book["Full"], 4)):

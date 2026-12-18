@@ -14,7 +14,8 @@ wersjonowanie od `v1.0.0` stosuje [Semantic Versioning](https://semver.org/).
   danych z wersją 2.1.3 użyj [tabeli 1034 przypisań](config/object-id-migration.csv).
   Zachowano ID jaskiń, pomiary, ich kolejność, źródła i wybór Best.
   Publiczny `data_schema_version` wynosi 2. Nowe obiekty nie wymagają
-  historycznego prefiksu. Wycofano ostrzeżenie `OBJECT_PREFIX_MISMATCH`.
+  historycznego prefiksu. Kontrola historii chroni dawny kod i odrzuca
+  jego dopisanie do nowych obiektów. Wycofano ostrzeżenie `OBJECT_PREFIX_MISMATCH`.
 
 ### Dodano
 

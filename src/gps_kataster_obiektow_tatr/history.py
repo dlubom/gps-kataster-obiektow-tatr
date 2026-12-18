@@ -87,7 +87,7 @@ def _unchanged(source, target):
 
 
 def compare_history(baseline: LoadedDataset, dataset: LoadedDataset, *, connection=None):
-    """SQL protects source values and append-only order; Git extraction stays read-only."""
+    """Compare historical ID provenance and append-only measurements against Git."""
     if connection is None:
         from gps_kataster_obiektow_tatr.postgres import _server
 
@@ -100,6 +100,7 @@ def compare_history(baseline: LoadedDataset, dataset: LoadedDataset, *, connecti
                 {
                     "id": remap.get(r.data["id"], r.data["id"]),
                     "path": str(r.path),
+                    "id_assignment": r.data["id_assignment"],
                     "measurements": [
                         {"id": m["id"], "source": _source(m)} for m in r.data["measurements"]
                     ],

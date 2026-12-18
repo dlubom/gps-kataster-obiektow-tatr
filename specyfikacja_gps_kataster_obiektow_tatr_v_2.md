@@ -409,6 +409,11 @@ historii dopasowuje stare i nowe rekordy, sprawdza dane źródłowe i kolejnoś�
 pomiarów. Dalej identyfikator pozostaje stały również po zmianie Best, granic,
 kategorii i przynależności do jaskini. Identyfikatorów nie używa się ponownie.
 
+Kontrola historii zachowuje pole `id_assignment.assigned_prefix` z zaakceptowanej
+rewizji Git. Zmiana lub usunięcie dawnego kodu oraz wpisanie pola do obiektu,
+który go nie miał, powodują błąd `HISTORY_ASSIGNED_PREFIX_CHANGED`.
+Nowe obiekty pomijają to pole. Bieżący sektor Best ustalamy niezależnie.
+
 ---
 
 ## 6. Układy współrzędnych
@@ -750,8 +755,7 @@ jego otworu nie należy do doliny. Pierwszy pasujący `boundaries.ordinal`
 wygrywa: doliny w kolejności źródła, następnie PL, potem SK. Brak regionu
 to `MEASUREMENT_OUTSIDE_PL_SK` (error), region kraju bez doliny to
 `MEASUREMENT_OUTSIDE_VALLEYS` (warning). Kontrola obejmuje każdy pomiar.
-`OBJECT_PREFIX_MISMATCH` (warning) porównuje trwałe ID z regionem wybranego
-Best, także manual. `MEASUREMENT_DISTANCE_OUTLIER` (warning) dotyczy par
+`MEASUREMENT_DISTANCE_OUTLIER` (warning) dotyczy par
 pomiarów obiektu odległych o więcej niż 100 m w EPSG:2180.
 API walidacji nie przyjmuje zastępczego resolvera. Resolver Pythona pozostaje
 przy propozycji nowego ID przez `assign_id`, przed istnieniem obiektu.

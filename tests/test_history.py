@@ -120,7 +120,8 @@ def test_history_rejects_reordering_but_allows_same_id_on_another_object(baselin
     original.objects[0].data["measurements"].append(m)
     candidate = deepcopy(original)
     extra = deepcopy(candidate.objects[0])
-    extra.data["id"] = "KSW-9999"
+    extra.data["id"] = "O-9999"
+    del extra.data["id_assignment"]["assigned_prefix"]
     candidate = replace(candidate, objects=(*candidate.objects, extra))
     assert compare_history(original, candidate) == ()
     candidate.objects[0].data["measurements"].reverse()
@@ -557,3 +558,44 @@ def test_one_way_migration_protects_the_entire_object(tmp_path):
         assert compare_history(original, wrong)[0].code == "HISTORY_OBJECT_DELETED"
     candidate.objects[0].data["measurements"][0]["input_x"] += 0.1
     assert compare_history(original, candidate)[0].code == "HISTORY_OBJECT_DELETED"
+
+
+@pytest.mark.parametrize("change", ["different", "removed", "null"])
+def test_historical_prefix_cannot_be_rewritten_after_migration(tmp_path, change):
+    from gps_kataster_obiektow_tatr.history import compare_history
+
+    original = write_canonical_history_source(tmp_path / "data")
+    candidate = deepcopy(original)
+    assignment = candidate.objects[0].data["id_assignment"]
+    if change == "removed":
+        del assignment["assigned_prefix"]
+    else:
+        assignment["assigned_prefix"] = "STR" if change == "different" else None
+    (issue,) = compare_history(original, candidate)
+    assert issue.code == "HISTORY_ASSIGNED_PREFIX_CHANGED"
+    assert issue.path == candidate.objects[0].path
+    assert "O-0219" in issue.description and "KSW" in issue.description
+
+
+def test_new_object_cannot_inherit_a_prefix_or_acquire_one_later(tmp_path):
+    from gps_kataster_obiektow_tatr.history import compare_history
+
+    initial = write_canonical_history_source(tmp_path / "data")
+    empty = replace(initial, objects=())
+    clean = deepcopy(initial)
+    del clean.objects[0].data["id_assignment"]["assigned_prefix"]
+    assert compare_history(empty, clean) == ()
+    for baseline in (empty, clean):
+        (issue,) = compare_history(baseline, initial)
+        assert issue.code == "HISTORY_ASSIGNED_PREFIX_CHANGED"
+
+
+def test_legacy_migration_retains_original_prefix(baseline, tmp_path):
+    from gps_kataster_obiektow_tatr.history import compare_history
+
+    _, _, legacy = baseline
+    current = write_canonical_history_source(tmp_path / "data")
+    assert compare_history(legacy, current) == ()
+    current.objects[0].data["id_assignment"]["assigned_prefix"] = "STR"
+    (issue,) = compare_history(legacy, current)
+    assert issue.code == "HISTORY_ASSIGNED_PREFIX_CHANGED"

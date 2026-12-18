@@ -56,6 +56,12 @@ def test_canonical_candidate_builds_against_the_original_legacy_commit(tmp_path)
     } == accepted_bytes
     result = build_database(data_dir=data, output_path=tmp_path / "katalog.dump", **baseline)
     with restore_dump(result.dump_path) as restored:
+        assert (
+            restored.connection.execute(
+                "SELECT assigned_prefix FROM objects WHERE id='O-0001'"
+            ).fetchone()["assigned_prefix"]
+            == "BIA"
+        )
         assert restored.connection.execute(
             "SELECT id,ST_X(input_geom) AS lon,ST_Y(input_geom) AS lat "
             "FROM measurements ORDER BY history_order"

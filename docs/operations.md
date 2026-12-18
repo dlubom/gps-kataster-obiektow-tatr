@@ -54,8 +54,10 @@ to warning. Odległość par pomiarów ponad 100 m nadal daje ostrzeżenie.
 `uv run python scripts/assign_id.py LAT LON` pokazuje sektor i proponuje
 numer o jeden większy od maksymalnego w `data/objects/O/`. Nie rezerwuje
 numeru. Przed scaleniem sprawdź kolizje względem aktualnej gałęzi main.
-Przy dodawaniu obiektu pomiń `assigned_prefix`. W dotychczasowych rekordach
-to informacja o pochodzeniu dawnego klucza.
+Przy dodawaniu obiektu pomiń `id_assignment.assigned_prefix`, również przy
+kopiowaniu istniejącego rekordu. W przeniesionym rekordzie zachowaj dawny
+kod nawet po zmianie Best. W razie `HISTORY_ASSIGNED_PREFIX_CHANGED` przywróć
+stan pola z rewizji bazowej. Jawne `null` różni się od pominięcia pola.
 
 [Rejestr zmiany ID](../config/object-id-migration.csv) obejmuje wszystkie
 obiekty v2.1.3. Zachowaj jego treść. Tylko przy przejściu ze starych ID

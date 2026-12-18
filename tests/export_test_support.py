@@ -117,7 +117,7 @@ def valid_object(*, notes=False) -> dict[str, object]:
         "id_assignment": {
             "method": "auto",
             "assigned_from_measurement_id": "m-001",
-            "assigned_prefix": "KSW",
+            "assigned_prefix": "BIA",
             "prefix_override_reason": None,
         },
         "external_refs": [

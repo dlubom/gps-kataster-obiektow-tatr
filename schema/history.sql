@@ -1,10 +1,13 @@
 -- Parameters are extracted source values, never executable historical SQL.
 WITH old_objects AS (
     SELECT value->>'id' AS id, value->>'path' AS path,
+           value->'id_assignment'->'assigned_prefix' AS assigned_prefix,
            value->'measurements' AS measurements, ordinality AS object_order
     FROM jsonb_array_elements(%s::jsonb) WITH ORDINALITY
 ), new_objects AS (
-    SELECT value->>'id' AS id, value->>'path' AS path, value->'measurements' AS measurements
+    SELECT value->>'id' AS id, value->>'path' AS path,
+           value->'id_assignment'->'assigned_prefix' AS assigned_prefix,
+           value->'measurements' AS measurements
     FROM jsonb_array_elements(%s::jsonb)
 ), old_measurements AS (
     SELECT o.id AS object_id, m.value->>'id' AS id, m.value->'source' AS source,
@@ -19,6 +22,15 @@ WITH old_objects AS (
            'Historical object ' || o.id || ' was removed.' AS description,
            o.object_order, 0::bigint AS issue_order
     FROM old_objects o LEFT JOIN new_objects n USING (id) WHERE n.id IS NULL
+    UNION ALL
+    -- A new object has no historical prefix. JSON null and an absent key are distinct.
+    SELECT 'HISTORY_ASSIGNED_PREFIX_CHANGED', n.path,
+           n.id || ': id_assignment.assigned_prefix must remain ' ||
+           COALESCE(o.assigned_prefix::text, '<absent>') || ', got ' ||
+           COALESCE(n.assigned_prefix::text, '<absent>'),
+           o.object_order, 0::bigint
+    FROM new_objects n LEFT JOIN old_objects o USING (id)
+    WHERE n.assigned_prefix IS DISTINCT FROM o.assigned_prefix
     UNION ALL
     SELECT CASE WHEN n.id IS NULL THEN 'HISTORY_MEASUREMENT_DELETED'
                 ELSE 'HISTORY_MEASUREMENT_CHANGED' END,
@@ -43,4 +55,4 @@ WITH old_objects AS (
         WHERE a.object_id = o.id AND b.id IS NULL
     )
 )
-SELECT code, path, description FROM findings ORDER BY object_order, issue_order;
+SELECT code, path, description FROM findings ORDER BY object_order, issue_order, path;

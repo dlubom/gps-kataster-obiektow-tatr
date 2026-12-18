@@ -1,5 +1,15 @@
 # Schema changelog
 
+## schema_version: 2 — stałe ID obiektów i sektory pomiarów, 2026-12-18
+
+- Domena `object_id` wymaga postaci `O-0001`…`O-9999`, dalej `O-10000` i kolejnych.
+  [Tabela migracji](../config/object-id-migration.csv) wskazuje następców ID z v2.1.3.
+- `objects.assigned_prefix` jest opcjonalny. Kontrola historii chroni dawny kod
+  względem Git i odrzuca jego dodanie do nowych rekordów. Usunięto powiązanie
+  prefiksu z bieżącym ID i ostrzeżenie `OBJECT_PREFIX_MISMATCH`.
+- `best` i `measurements` w GeoPackage zawierają `sector_code` i `sector_name`
+  z regionu pomiaru. Publiczny `data_schema_version` wynosi 2.
+
 ## schema_version: 2 — morfometria jaskiń, 2026-11-07
 
 - Jaskinia ma opcjonalne pola `length_m`, `depth_m` i `denivelation_m`
