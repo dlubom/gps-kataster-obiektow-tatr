@@ -80,7 +80,7 @@ def test_yaml_git_baseline_protects_native_source_not_derived_read_model(baselin
     import yaml
     from export_test_support import write_yaml
 
-    path = root / "data/objects/O/O-0001.yml"
+    path = root / "data/objects/O/O-0219.yml"
     obj = yaml.safe_load(path.read_text())
     m = obj["measurements"][0]
     m.pop("lat")
@@ -229,7 +229,7 @@ def test_incomplete_or_mixed_git_baseline_fails_closed(baseline, damage):
     root, _, dataset = baseline
     if not damage.startswith("legacy-"):
         write_canonical_history_source(root / "data")
-        path = root / "data/objects/O/O-0001.yml"
+        path = root / "data/objects/O/O-0219.yml"
         if damage == "yaml-no-measurements":
             obj = yaml.safe_load(path.read_text())
             obj["measurements"] = []
@@ -281,7 +281,7 @@ def test_accepted_geometry_edit_remains_readable_as_next_git_baseline(baseline, 
     import yaml
     from export_test_support import write_yaml
 
-    path = root / "data/objects/O/O-0001.yml"
+    path = root / "data/objects/O/O-0219.yml"
     obj = yaml.safe_load(path.read_text())
     m = obj["measurements"][0]
     m.pop("lat")
@@ -311,7 +311,7 @@ def test_accepted_geometry_edit_remains_readable_as_next_git_baseline(baseline, 
         ).strip()
 
     accepted = commit("Canonical YAML baseline")
-    path = root / "data/objects/O/O-0001.yml"
+    path = root / "data/objects/O/O-0219.yml"
     key = "input_x" if "input_x:" in path.read_text() else "lon"
     path.write_text(path.read_text().replace(f"{key}: {x}", f"{key}: +{x}"))
     with open_catalog(root / "data") as catalog:
@@ -340,7 +340,7 @@ def test_loader_and_git_baseline_reject_unsupported_geometry(baseline, geometry)
 
     root, _, dataset = baseline
     write_canonical_history_source(root / "data")
-    path = root / "data/objects/O/O-0001.yml"
+    path = root / "data/objects/O/O-0219.yml"
     obj = yaml.safe_load(path.read_text())
     obj["measurements"][0].pop("lat")
     obj["measurements"][0].pop("lon")
@@ -526,16 +526,29 @@ def test_migration_registry_matches_the_approved_sequence():
     assert pairs == [[key, f"O-{i:04d}"] for i, (key, _) in enumerate(sorted(pairs), 1)]
 
 
+def test_changed_migration_table_stops_history_check(baseline, tmp_path, monkeypatch):
+    from gps_kataster_obiektow_tatr import history
+
+    _, _, original = baseline
+    candidate = write_canonical_history_source(tmp_path / "data")
+    monkeypatch.setattr(history, "REPO_ROOT", tmp_path)
+    (tmp_path / "config").mkdir()
+    registry = tmp_path / "config/object-id-migration.csv"
+    registry.write_text("old_object_id,new_object_id\nKSW-0001,O-0001\n")
+    (issue,) = history.compare_history(original, candidate, connection=object())
+    assert issue.code == "HISTORY_BASELINE_UNAVAILABLE"
+    assert issue.path == registry
+
+
 def test_one_way_migration_protects_the_entire_object(tmp_path):
     from gps_kataster_obiektow_tatr.history import compare_history
 
     original = write_canonical_history_source(tmp_path / "data")
     old = original.objects[0].data
-    old["id"] = "KSW-0001"
     m = old["measurements"][0]
     m.update(input_srid=4326, input_x=m.pop("lon"), input_y=m.pop("lat"))
     candidate = deepcopy(original)
-    candidate.objects[0].data["id"] = "O-0219"
+    old["id"] = "KSW-0001"
     assert compare_history(original, candidate) == ()
     assert compare_history(candidate, original)[0].code == "HISTORY_OBJECT_DELETED"
     for field, value in (("id", "O-0220"), ("cave_id", "C-0002"), ("name_local", "Other")):

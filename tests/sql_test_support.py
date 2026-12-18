@@ -89,7 +89,7 @@ def make_legacy_history_baseline(tmp_path):
 
 
 def write_canonical_history_source(data_dir):
-    """Literal v2 counterpart of the historical fixture, without conversion code."""
+    """Use the approved successor O-0219 for the historical KSW-0001 fixture."""
     from export_test_support import initialize_source
 
     from gps_kataster_obiektow_tatr.data_loader import load_yaml_dataset
@@ -97,8 +97,11 @@ def write_canonical_history_source(data_dir):
     (data_dir / "objects/KSW/KSW-0001.yml").unlink(missing_ok=True)
     initialize_source(data_dir)
     fixtures = Path(__file__).parent / "fixtures"
-    for kind, relative in (("object", "objects/O/O-0001.yml"), ("cave", "caves/C-0001.yml")):
+    for kind, relative in (("object", "objects/O/O-0219.yml"), ("cave", "caves/C-0001.yml")):
         path = data_dir / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes((fixtures / f"canonical-{kind}.yml").read_bytes())
+        content = (fixtures / f"canonical-{kind}.yml").read_bytes()
+        if kind == "object":
+            content = content.replace(b"id: O-0001", b"id: O-0219")
+        path.write_bytes(content)
     return load_yaml_dataset(data_dir)

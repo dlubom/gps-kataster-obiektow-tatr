@@ -108,9 +108,21 @@ def compare_history(baseline: LoadedDataset, dataset: LoadedDataset, *, connecti
             ]
         )
 
+    try:
+        targets = _migration_targets(baseline, dataset)
+    except (OSError, ValueError) as exc:
+        return (
+            ValidationIssue(
+                "HISTORY_BASELINE_UNAVAILABLE",
+                ValidationSeverity.ERROR,
+                REPO_ROOT / "config/object-id-migration.csv",
+                str(exc),
+            ),
+        )
+
     rows = connection.execute(
         (REPO_ROOT / "schema/history.sql").read_text(encoding="utf-8"),
-        (payload(baseline, _migration_targets(baseline, dataset)), payload(dataset, {})),
+        (payload(baseline, targets), payload(dataset, {})),
     ).fetchall()
     return tuple(
         ValidationIssue(
