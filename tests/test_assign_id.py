@@ -195,3 +195,17 @@ def test_same_next_id_across_sectors(tmp_path):
     ]
     assert [p.resolution.prefix for p in proposals] == ["KSW", "MLZ"]
     assert [p.object_id for p in proposals] == ["O-10000", "O-10000"]
+
+
+@pytest.mark.parametrize("relative", ["O-1034.yml", "KSW/O-1034.yaml", "O/sub/O-1034.yml"])
+def test_misplaced_object_is_reported_and_its_id_is_reserved(tmp_path, relative, capsys):
+    (tmp_path / "O").mkdir()
+    (tmp_path / "O/O-1033.yml").touch()
+    misplaced = tmp_path / relative
+    misplaced.parent.mkdir(parents=True, exist_ok=True)
+    misplaced.touch()
+    assert assign_id.main(["--objects-dir", str(tmp_path), "49.23459299", "19.87589498"]) == 0
+    captured = capsys.readouterr()
+    assert "proposed_id: O-1035" in captured.out
+    assert str(misplaced) in captured.err
+    assert str(tmp_path / "O") in captured.err

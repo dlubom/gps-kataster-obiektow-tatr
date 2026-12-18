@@ -17,8 +17,8 @@ if str(SRC_DIR) not in sys.path:
 
 from gps_kataster_obiektow_tatr.id_allocation import (  # noqa: E402
     IdSequence,
-    file_ids,
     format_id,
+    id_files,
 )
 from gps_kataster_obiektow_tatr.prefix_resolver import (  # noqa: E402
     PrefixResolution,
@@ -58,7 +58,12 @@ class IdAssignmentError(ValueError):
 
 def next_object_number(*, objects_dir: Path = DEFAULT_OBJECTS_DIR) -> int:
     """One sequence for all objects, independent of coordinates."""
-    return IdSequence("O", existing_ids=file_ids(objects_dir / "O")).next_number()
+    sequence = IdSequence("O")
+    for path in id_files(objects_dir):
+        if path.parent != objects_dir / "O" and path.stem.startswith("O-"):
+            print(f"warning: {path} belongs in {objects_dir / 'O'}", file=sys.stderr)
+        sequence.reserve((path.stem,))
+    return sequence.next_number()
 
 
 def propose_id(

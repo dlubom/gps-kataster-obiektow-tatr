@@ -52,8 +52,9 @@ API walidatora nie przyjmuje `prefix_resolver`. Wszystkie pomiary są
 sprawdzane względem regionów: poza zasięgiem to error, poza dolinami w PL/SK
 to warning. Odległość par pomiarów ponad 100 m nadal daje ostrzeżenie.
 `uv run python scripts/assign_id.py LAT LON` pokazuje sektor i proponuje
-numer o jeden większy od maksymalnego w `data/objects/O/`. Nie rezerwuje
-numeru. Przed scaleniem sprawdź kolizje względem aktualnej gałęzi main.
+numer o jeden większy od maksymalnego w całym `data/objects/`. Jeśli
+plik O leży poza `data/objects/O/`, narzędzie ostrzega i uwzględnia zajęty
+numer. Samo wywołanie nie rezerwuje numeru. Przed scaleniem sprawdź kolizje względem aktualnej gałęzi main.
 Przy dodawaniu obiektu pomiń `id_assignment.assigned_prefix`, również przy
 kopiowaniu istniejącego rekordu. W przeniesionym rekordzie zachowaj dawny
 kod nawet po zmianie Best. W razie `HISTORY_ASSIGNED_PREFIX_CHANGED` przywróć
@@ -62,6 +63,10 @@ stan pola z rewizji bazowej. Jawne `null` różni się od pominięcia pola.
 [Rejestr zmiany ID](../config/object-id-migration.csv) obejmuje wszystkie
 obiekty v2.1.3. Zachowaj jego treść. Tylko przy przejściu ze starych ID
 bramka historii dopasowuje zaakceptowane pary przed kontrolą pomiarów.
+Przy porównaniu z v2.1.3 dozwolona jest tylko zmiana ID. Dla wcześniejszej
+rewizji Git, np. `--base-ref v2.1.2`, dopisane później pomiary są dozwolone.
+Potrzebna jest historia potwierdzająca, że wskazany commit jest przodkiem
+v2.1.3. Bez tego potwierdzenia dla YAML v2 obowiązuje ścisłe porównanie.
 Dla kolejnych zmian O → O porównanie opiera się bezpośrednio na kluczach.
 
 Samodzielne CLI (`validate.py`, `build_release_artifacts.py`) także uruchamiają
@@ -369,7 +374,7 @@ Kanoniczny loader odrzuca pola wyliczane, aby edycja nie była ignorowana.
 ### Przydzielanie ID
 
 `id_allocation.IdSequence` obsługuje `assign_id`: numer jest największym
-istniejącym + 1, bez wypełniania luk. `file_ids` rozpoznaje rzeczywiste pliki
+istniejącym + 1, bez wypełniania luk. `id_files` rozpoznaje rzeczywiste pliki
 `.yml`, `.yaml` i `.sql`; loader katalogu nie przyjmuje plików SQL. Propozycja
 nie zapisuje YAML ani trwałej rezerwacji. Nie ma rejestru wycofanych ID ani
 ochrony przed równoległym przydziałem; kolizje blokuje walidacja.

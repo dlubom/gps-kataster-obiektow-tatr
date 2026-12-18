@@ -17,6 +17,13 @@ wersjonowanie od `v1.0.0` stosuje [Semantic Versioning](https://semver.org/).
   historycznego prefiksu. Kontrola historii chroni dawny kod i odrzuca
   jego dopisanie do nowych obiektów. Wycofano ostrzeżenie `OBJECT_PREFIX_MISMATCH`.
 
+### Poprawiono
+
+- Kontrola historii rozpoznaje pomiary dopisane między starszą rewizją Git
+  a v2.1.3. Przy migracji błędny prefiks wskazuje dawną wartość i nowe ID.
+- Propozycja ID uwzględnia też pliki O poza właściwym podkatalogiem i zgłasza
+  ich ścieżki.
+
 ### Dodano
 
 - Warstwy `best` i `measurements` w `katalog.gpkg` zawierają teraz na końcu

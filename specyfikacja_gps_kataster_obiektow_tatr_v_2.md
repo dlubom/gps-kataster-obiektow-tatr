@@ -394,8 +394,9 @@ Wszystkie obiekty mają wspólną numerację od `O-0001` do `O-9999`, następnie
 ### 5.3 Przydzielanie ID i ustalanie sektora
 
 `scripts/assign_id.py lat lon` sprawdza położenie i proponuje kolejny numer
-z jednego licznika w `data/objects/O/`. Wykorzystuje `IdSequence` i nazwy plików
-`.yml`, `.yaml` lub `.sql`. Nie wypełnia luk i nie zapisuje rezerwacji.
+z jednego licznika dla `data/objects/`. Wykorzystuje `IdSequence` i nazwy plików
+`.yml`, `.yaml` lub `.sql`. Uwzględnia też numery znalezione poza właściwym
+podkatalogiem `O/` i ostrzega o ich położeniu. Nie wypełnia luk i nie zapisuje rezerwacji.
 Sektor podaje oddzielnie. Punkt poza PL i SK jest błędem, a położenie
 poza sektorami dolin w PL lub SK wymaga sprawdzenia. Wiążące przypisanie
 każdego pomiaru w eksporcie pochodzi z `v_measurement_regions` (§12).
@@ -408,6 +409,12 @@ Nie przeliczamy jej dla kolejnych wersji. Przy pierwszym przejściu kontrola
 historii dopasowuje stare i nowe rekordy, sprawdza dane źródłowe i kolejność
 pomiarów. Dalej identyfikator pozostaje stały również po zmianie Best, granic,
 kategorii i przynależności do jaskini. Identyfikatorów nie używa się ponownie.
+
+Przy migracji z v2.1.3 dopasowane rekordy mogą różnić się wyłącznie ID.
+Dla wcześniejszych rewizji, których pochodzenie potwierdza historia Git,
+sprawdzamy zachowanie pomiarów i ich kolejności z uwzględnieniem późniejszych
+korekt dopisanych do historii. W obu przypadkach kontrolę dawnego prefiksu
+wykonujemy po dopasowaniu ID.
 
 Kontrola historii zachowuje pole `id_assignment.assigned_prefix` z zaakceptowanej
 rewizji Git. Zmiana lub usunięcie dawnego kodu oraz wpisanie pola do obiektu,
