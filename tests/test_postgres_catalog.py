@@ -499,7 +499,7 @@ def test_catalog_binds_explicit_reference_root_and_attachment_paths(tmp_path, re
         snapshot(tmp_path / "catalog", records), reference_root=root, validate=False
     ) as catalog:
         issues = catalog.issues()
-        assert catalog.dataset().measurement_regions[0][2] == "ZZZ"
+        assert catalog.dataset().measurement_regions[0].sector_code == "ZZZ"
         assert not any(i.code == "ATTACHMENT_PATH_MISSING" for i in issues)
 
 
@@ -668,7 +668,10 @@ def test_catalog_geography_uses_polygon_coverage_and_priority(
             expected_issues.append((code, severity, path))
 
     with open_catalog(root, validate=False, reference_root=reference) as catalog:
-        assert catalog.dataset().measurement_regions == tuple(expected_regions)
+        assert [
+            (r.object_id, r.measurement_id, r.sector_code, r.sector_name)
+            for r in catalog.dataset().measurement_regions
+        ] == expected_regions
         issues = validate_catalog(catalog)
     geography = [i for i in issues if i.code.startswith(("MEASUREMENT_OUTSIDE", "OBJECT_PREFIX"))]
     assert sorted((i.code, i.severity, i.path) for i in geography) == sorted(expected_issues)

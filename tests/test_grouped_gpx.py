@@ -387,17 +387,13 @@ def test_unmapped_sql_region_blocks_publication_without_id_fallback(
 
     def unmapped(catalog):
         dataset = original(catalog)
-        regions = {
-            (oid, mid): (prefix, name) for oid, mid, prefix, name in dataset.measurement_regions
-        }
+        regions = {(r.object_id, r.measurement_id): r for r in dataset.measurement_regions}
         key = ("O-0001", "m-001")
         if region == "missing":
             del regions[key]
         else:
-            regions[key] = (region, None)
-        return replace(
-            dataset, measurement_regions=tuple((*key, *value) for key, value in regions.items())
-        )
+            regions[key] = replace(regions[key], sector_code=region, sector_name=None)
+        return replace(dataset, measurement_regions=tuple(regions.values()))
 
     monkeypatch.setattr(postgres.Catalog, "dataset", unmapped)
     output = tmp_path / "exports"

@@ -34,6 +34,7 @@ from gps_kataster_obiektow_tatr.data_loader import (
     DataKind,
     LoadedDataset,
     LoadedYamlRecord,
+    MeasurementRegion,
     load_yaml_dataset,
 )
 
@@ -357,7 +358,12 @@ class Catalog:
         return LoadedDataset(
             **result,
             measurement_regions=tuple(
-                (m["object_id"], m["id"], m["region_prefix"], m["region_name"])
+                MeasurementRegion(
+                    object_id=m["object_id"],
+                    measurement_id=m["id"],
+                    sector_code=m["region_prefix"],
+                    sector_name=m["region_name"],
+                )
                 for m in tables["v_measurements"]
             ),
         )

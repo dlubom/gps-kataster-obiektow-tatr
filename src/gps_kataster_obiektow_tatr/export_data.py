@@ -185,7 +185,7 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
             *(f"system_{key}" for key in CAVE_MORPHOMETRY),
         )
     )
-    regions = {(oid, mid): (code, name) for oid, mid, code, name in dataset.measurement_regions}
+    regions = {(r.object_id, r.measurement_id): r for r in dataset.measurement_regions}
     relations = {}
     for relation in dataset.relations:
         for oid in {relation.data["from_object_id"], relation.data["to_object_id"]}:
@@ -249,7 +249,9 @@ def prepare_export_data(dataset: LoadedDataset, *, generated_at: str | None = No
         }
         for measurement in sorted(obj["measurements"], key=lambda m: m["id"]):
             # No Best measurement values enter a history row, including omitted/null fields.
-            code, name = regions.get((oid, measurement["id"]), (None, None))
+            region = regions.get((oid, measurement["id"]))
+            code = region.sector_code if region else None
+            name = region.sector_name if region else None
             row = MappingProxyType(
                 {
                     **metadata,
